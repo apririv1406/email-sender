@@ -18,21 +18,21 @@ internal sealed class LicenseActivationForm : Form
         MinimizeBox = false;
         ShowInTaskbar = true;
         ClientSize = new Size(480, 290);
-        BackColor = Color.White;
+        BackColor = Color.FromArgb(245, 241, 235);
         Font = new Font("Segoe UI", 9.5F);
 
         var title = new Label
         {
             Text = "Activa tu licencia",
             Font = new Font("Segoe UI", 19F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(35, 42, 52),
+            ForeColor = Color.FromArgb(41, 41, 41),
             AutoSize = true,
             Location = new Point(28, 24)
         };
         var description = new Label
         {
             Text = "Introduce la clave de licencia que te ha facilitado APRStudio.",
-            ForeColor = Color.FromArgb(105, 115, 128),
+            ForeColor = Color.FromArgb(119, 115, 111),
             AutoSize = true,
             Location = new Point(30, 70)
         };
@@ -48,7 +48,7 @@ internal sealed class LicenseActivationForm : Form
         _activate.Size = new Size(420, 43);
         _activate.FlatStyle = FlatStyle.Flat;
         _activate.FlatAppearance.BorderSize = 0;
-        _activate.BackColor = Color.FromArgb(24, 24, 27);
+        _activate.BackColor = Color.FromArgb(38, 63, 85);
         _activate.ForeColor = Color.White;
         _activate.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
         _activate.Cursor = Cursors.Hand;
