@@ -117,11 +117,11 @@ public class Form1 : Form
 		}
 	}
 
-	private void btnTestSMTP_Click(object sender, EventArgs e)
+	private async void btnTestSMTP_Click(object sender, EventArgs e)
 	{
 		try
 		{
-			if (emailService.EnviarCorreo(txtSMTP.Text, int.Parse(txtPuerto.Text), chkSSL.Checked, txtEmail.Text, txtConCopia.Text, txtPassword.Text, txtEmail.Text, "Test SMTP", "La configuración SMTP es correcta."))
+			if (await emailService.EnviarCorreoAsync(txtSMTP.Text, int.Parse(txtPuerto.Text), chkSSL.Checked, txtEmail.Text, txtPassword.Text, txtEmail.Text, txtConCopia.Text, "Test SMTP", "La configuración SMTP es correcta."))
 			{
 				MessageBox.Show("SMTP correcto.");
 				Log("SMTP OK ✔");
@@ -163,7 +163,7 @@ public class Form1 : Form
 			{
 				contador++;
 				string htmlPersonalizado = TemplateHelper.Personalizar(plantillaHTML, d.Item2);
-				if (emailService.EnviarCorreo(txtSMTP.Text, int.Parse(txtPuerto.Text), chkSSL.Checked, txtEmail.Text, txtConCopia.Text, txtPassword.Text, d.Item1, txtAsunto.Text, htmlPersonalizado))
+				if (await emailService.EnviarCorreoAsync(txtSMTP.Text, int.Parse(txtPuerto.Text), chkSSL.Checked, txtEmail.Text, txtPassword.Text, d.Item1, txtConCopia.Text, txtAsunto.Text, htmlPersonalizado))
 				{
 					enviados++;
 					Log("✔ Enviado a " + d.Item1);
