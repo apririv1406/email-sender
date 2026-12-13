@@ -275,7 +275,8 @@ public sealed class Form1 : Form
         card.Resize += (_, _) =>
         {
             detail.Width = Math.Max(150, card.ClientSize.Width - 48);
-            button.Location = new Point(18, card.ClientSize.Height - 58);\n            button.Width = Math.Max(120, card.ClientSize.Width - 36);
+            button.Location = new Point(18, card.ClientSize.Height - 58);
+            button.Width = Math.Max(120, card.ClientSize.Width - 36);
         };
         layout.Controls.Add(card, column, 0);
     }
@@ -439,7 +440,7 @@ public sealed class Form1 : Form
         button.ForeColor = primary ? Color.White : Ink;
         button.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         button.Cursor = Cursors.Hand;
-        button.Margin = new Padding(5);
+        button.Margin = new Padding(5);\n        button.AutoEllipsis = true;\n        button.TextAlign = ContentAlignment.MiddleCenter;\n        button.Padding = new Padding(8, 0, 8, 0);
     }
 
     private void UpdateMode()
