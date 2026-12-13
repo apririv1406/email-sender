@@ -124,38 +124,128 @@ public sealed class Form1 : Form
     {
         _homePanel.Dock = DockStyle.Fill;
         _homePanel.BackColor = Canvas;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Padding = new Padding(28), BackColor = Canvas };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        var welcome = new Panel { Dock = DockStyle.Fill, BackColor = Canvas };
-        var heading = new Label { Text = "¿Qué quieres hacer hoy?", Font = new Font("Segoe UI", 23F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(4, 5) };
-        var sub = new Label { Text = "Selecciona una tarea para continuar.", Font = new Font("Segoe UI", 10F), ForeColor = Muted, AutoSize = true, Location = new Point(7, 52) };
-        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(76, 76), Location = new Point(650, 5), DefaultBackgroundColor = Color.Transparent };
-        var logoPath = Path.Combine(AppContext.BaseDirectory, "Resources", "aprstudio-icon.svg");
-        if (File.Exists(logoPath)) logo.Source = new Uri(logoPath);
-        welcome.Controls.AddRange([heading, sub, logo]);
-        layout.Controls.Add(welcome, 0, 0);
-        layout.SetColumnSpan(welcome, 2);
-        AddHomeCard(layout, 0, 1, "Enviar correo", "Redacta y envía un correo individual o una campaña desde Excel.", "Abrir redacción", () => ShowPage("compose"));
-        AddHomeCard(layout, 1, 1, "Configuración SMTP", "Configura tu cuenta de correo y comprueba la conexión.", "Configurar cuenta", () => ShowPage("settings"));
-        AddHomeCard(layout, 0, 2, "Historial de actividad", "Consulta los resultados y los eventos de los últimos envíos.", "Ver actividad", () => { _log.Text = LogHelper.Leer(); ShowPage("history"); });
-        AddHomeCard(layout, 1, 2, "Plantillas HTML", "Carga y revisa tus diseños HTML antes de enviarlos.", "Abrir plantillas", () => ShowPage("compose"));
+
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            Padding = new Padding(30, 26, 30, 24),
+            BackColor = Canvas
+        };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 142));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+
+        var hero = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(26, 18, 26, 16) };
+        var eyebrow = new Label
+        {
+            Text = "APRSTUDIO  /  HERRAMIENTA DE CORREO",
+            Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+            ForeColor = Accent,
+            AutoSize = true,
+            Location = new Point(26, 19)
+        };
+        var heading = new Label
+        {
+            Text = "Gestiona tus correos,\nsin complicaciones.",
+            Font = new Font("Segoe UI", 21F, FontStyle.Bold),
+            ForeColor = Ink,
+            AutoSize = true,
+            Location = new Point(24, 43)
+        };
+        var sub = new Label
+        {
+            Text = "Elige una opción para empezar.",
+            Font = new Font("Segoe UI", 9.5F),
+            ForeColor = Muted,
+            AutoSize = true,
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            Location = new Point(600, 78)
+        };
+        hero.Controls.AddRange([eyebrow, heading, sub]);
+        layout.Controls.Add(hero, 0, 0);
+
+        var cards = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = Canvas,
+            Padding = new Padding(0, 18, 0, 10)
+        };
+        for (var i = 0; i < 3; i++)
+            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
+        cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        AddHomeCard(cards, 0, "Enviar correo", "Redacta un mensaje individual o prepara una campaña personalizada desde Excel.", "Crear correo", () => ShowPage("compose"), true);
+        AddHomeCard(cards, 1, "Configuración SMTP", "Configura tu servidor y cuenta de envío. Puedes mandar un correo de prueba.", "Configurar SMTP", () => ShowPage("settings"), false);
+        AddHomeCard(cards, 2, "Historial de actividad", "Revisa los envíos realizados y consulta los mensajes de actividad.", "Consultar historial", () => { _log.Text = LogHelper.Leer(); ShowPage("history"); }, false);
+        layout.Controls.Add(cards, 0, 1);
+
+        var footnote = new Label
+        {
+            Text = "APRStudio Email Sender  ·  Envío individual y campañas HTML",
+            Dock = DockStyle.Fill,
+            ForeColor = Muted,
+            Font = new Font("Segoe UI", 8.5F),
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        layout.Controls.Add(footnote, 0, 2);
+
+        _homePanel.Controls.Clear();
         _homePanel.Controls.Add(layout);
     }
 
-    private void AddHomeCard(TableLayoutPanel layout, int column, int row, string heading, string description, string action, Action click)
+    private void AddHomeCard(TableLayoutPanel layout, int column, string heading, string description, string action, Action click, bool primary)
     {
-        var card = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(8), Padding = new Padding(22) };
-        var title = new Label { Text = heading, Font = new Font("Segoe UI", 15F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(20, 18) };
-        var detail = new Label { Text = description, Font = new Font("Segoe UI", 9.5F), ForeColor = Muted, AutoSize = false, Location = new Point(22, 54), Size = new Size(330, 42) };
-        var button = new Button { Text = action, Size = new Size(160, 36), Location = new Point(18, 112) };
-        StyleButton(button, true);
+        var card = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.White,
+            Margin = new Padding(7, 8, 7, 8),
+            Padding = new Padding(22)
+        };
+        var accentLine = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 4,
+            BackColor = primary ? Accent : Color.FromArgb(218, 222, 228)
+        };
+        var title = new Label
+        {
+            Text = heading,
+            Font = new Font("Segoe UI", 14F, FontStyle.Bold),
+            ForeColor = Ink,
+            AutoSize = true,
+            Location = new Point(22, 30)
+        };
+        var detail = new Label
+        {
+            Text = description,
+            Font = new Font("Segoe UI", 9.5F),
+            ForeColor = Muted,
+            AutoSize = false,
+            Location = new Point(24, 68),
+            Size = new Size(245, 82),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+        };
+        var button = new Button
+        {
+            Text = action,
+            Size = new Size(175, 38),
+            Location = new Point(18, 166),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+        };
+        StyleButton(button, primary);
         button.Click += (_, _) => click();
-        card.Controls.AddRange([title, detail, button]);
-        layout.Controls.Add(card, column, row);
+        card.Controls.AddRange([accentLine, title, detail, button]);
+        card.Resize += (_, _) =>
+        {
+            detail.Width = Math.Max(150, card.ClientSize.Width - 48);
+            button.Location = new Point(18, card.ClientSize.Height - 58);
+        };
+        layout.Controls.Add(card, column, 0);
     }
 
     private void ShowHome()
