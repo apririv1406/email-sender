@@ -40,7 +40,7 @@ public sealed class Form1 : Form
 
     private static readonly Color Ink = Color.FromArgb(35, 42, 52);
     private static readonly Color Muted = Color.FromArgb(105, 115, 128);
-    private static readonly Color Accent = Color.FromArgb(37, 99, 235);
+    private static readonly Color Accent = Color.FromArgb(24, 24, 27);
     private static readonly Color Canvas = Color.FromArgb(246, 247, 249);
 
     public Form1()
@@ -49,7 +49,7 @@ public sealed class Form1 : Form
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(1120, 760);
-        Size = new Size(1040, 720);
+        Size = new Size(1180, 820);
         BackColor = Canvas;
         Font = new Font("Segoe UI", 10F);
         BuildInterface();
@@ -65,7 +65,7 @@ public sealed class Form1 : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
         Controls.Add(root);
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
-        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(48, 48), Location = new Point(18, 11), DefaultBackgroundColor = Color.Transparent };
+        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(48, 48), Location = new Point(18, 11), DefaultBackgroundColor = Color.White, BackColor = Color.White };
         logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         header.Controls.Add(logo);
         Load += async (_, _) => await LoadBrandLogoAsync(logo);
@@ -129,9 +129,22 @@ public sealed class Form1 : Form
         try
         {
             var logoPath = Path.Combine(AppContext.BaseDirectory, "Resources", "aprstudio-icon.svg");
-            if (!File.Exists(logoPath)) return;
+            if (!File.Exists(logoPath))
+            {
+                view.Visible = false;
+                return;
+            }
+
+            var svg = await File.ReadAllTextAsync(logoPath);
+            svg = System.Text.RegularExpressions.Regex.Replace(svg, @"<\?xml.*?\?>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+            svg = System.Text.RegularExpressions.Regex.Replace(svg, @"<!DOCTYPE.*?>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+
             await view.EnsureCoreWebView2Async();
-            view.Source = new Uri(logoPath);
+            view.NavigateToString(
+                "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>" +
+                "<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fff}" +
+                "svg{display:block;width:100%;height:100%;object-fit:contain}</style></head><body>" +
+                svg + "</body></html>");
         }
         catch
         {
@@ -252,9 +265,9 @@ public sealed class Form1 : Form
         var button = new Button
         {
             Text = action,
-            Size = new Size(175, 38),
+            Size = new Size(175, 40),
             Location = new Point(18, 166),
-            Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
         };
         StyleButton(button, primary);
         button.Click += (_, _) => click();
@@ -262,7 +275,7 @@ public sealed class Form1 : Form
         card.Resize += (_, _) =>
         {
             detail.Width = Math.Max(150, card.ClientSize.Width - 48);
-            button.Location = new Point(18, card.ClientSize.Height - 58);
+            button.Location = new Point(18, card.ClientSize.Height - 58);\n            button.Width = Math.Max(120, card.ClientSize.Width - 36);
         };
         layout.Controls.Add(card, column, 0);
     }
