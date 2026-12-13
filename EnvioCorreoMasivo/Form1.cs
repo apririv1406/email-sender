@@ -65,10 +65,10 @@ public sealed class Form1 : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
         Controls.Add(root);
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
-        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(58, 52), Location = new Point(14, 8), DefaultBackgroundColor = Color.White, BackColor = Color.White };
+        var logo = new PictureBox { Size = new Size(58, 52), Location = new Point(14, 8), BackColor = Color.White, SizeMode = PictureBoxSizeMode.Zoom };
         logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         header.Controls.Add(logo);
-        Load += async (_, _) => await LoadBrandLogoAsync(logo);
+        Load += (_, _) => LoadBrandLogo(logo);
         var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(86, 8) };
         var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(84, 28) };
         _backButton.Text = "Inicio";
@@ -124,29 +124,20 @@ public sealed class Form1 : Form
         ShowHome();
     }
 
-    private static async Task LoadBrandLogoAsync(Microsoft.Web.WebView2.WinForms.WebView2 view)
+    private static void LoadBrandLogo(PictureBox view)
     {
         try
         {
-            var logoPath = Path.Combine(AppContext.BaseDirectory, "Resources", "aprstudio-icon.svg");
+            var logoPath = Path.Combine(AppContext.BaseDirectory, "Resources", "aprstudio-icon.png");
             if (!File.Exists(logoPath))
             {
                 view.Visible = false;
                 return;
             }
 
-            var svg = await File.ReadAllTextAsync(logoPath);
-            svg = System.Text.RegularExpressions.Regex.Replace(svg, @"<\?xml.*?\?>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
-            svg = System.Text.RegularExpressions.Regex.Replace(svg, @"<!DOCTYPE.*?>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
-            var svgData = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg));
-
-            await view.EnsureCoreWebView2Async();
-            view.NavigateToString(
-                "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>" +
-                "<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fff}" +
-                "body{display:flex;align-items:center;justify-content:center}" +
-                "img{display:block;width:100%;height:100%;object-fit:contain;padding:3px;box-sizing:border-box}</style></head>" +
-                "<body><img alt='APRStudio' src='data:image/svg+xml;base64," + svgData + "'></body></html>");
+            using var stream = File.OpenRead(logoPath);
+            using var image = Image.FromStream(stream);
+            view.Image = new Bitmap(image);
         }
         catch
         {
@@ -312,7 +303,7 @@ public sealed class Form1 : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
@@ -352,7 +343,7 @@ public sealed class Form1 : Form
         _previewHtml.Height = 42;
         StyleButton(_previewHtml, true);
         _previewHtml.Click += (_, _) => OpenHtmlPreview();
-        var templateActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0) };
+        var templateActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0), Margin = new Padding(0) };
         templateActions.Controls.Add(_loadHtml);
         templateActions.Controls.Add(_previewHtml);
         AddRow(layout, 5, "Plantilla", templateActions);
@@ -377,11 +368,11 @@ public sealed class Form1 : Form
 
     private void BuildSettings(Panel page)
     {
-        var layout = new TableLayoutPanel { Dock = DockStyle.Top, Width = 760, Height = 330, ColumnCount = 2, RowCount = 7 };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Top, Width = 760, Height = 360, ColumnCount = 2, RowCount = 7 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (var i = 0; i < 6; i++) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
 
         _account.PlaceholderText = "cuenta@dominio.com";
         AddRow(layout, 0, "Correo de envío", _account);
@@ -397,7 +388,7 @@ public sealed class Form1 : Form
         _ssl.Dock = DockStyle.Fill;
         layout.Controls.Add(_ssl, 1, 4);
 
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight };
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0), Margin = new Padding(0) };
         var save = new Button { Text = "Guardar configuración", Width = 235, Height = 42 };
         StyleButton(save, true);
         save.Click += (_, _) => SaveSettings();
