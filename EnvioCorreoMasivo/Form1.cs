@@ -14,6 +14,7 @@ public sealed class Form1 : Form
     private readonly TextBox _cc = new();
     private readonly TextBox _subject = new();
     private readonly TextBox _body = new();
+    private readonly Button _loadHtml = new();
     private readonly TextBox _excelPath = new();
     private readonly Label _recipientInfo = new();
     private readonly TextBox _smtp = new();
@@ -100,7 +101,7 @@ public sealed class Form1 : Form
 
     private void BuildCompose(TabPage page)
     {
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 8, AutoScroll = true };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 9, AutoScroll = true };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 155));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
@@ -108,6 +109,7 @@ public sealed class Form1 : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
@@ -137,20 +139,27 @@ public sealed class Form1 : Form
         _subject.PlaceholderText = "Asunto del correo";
         AddRow(layout, 4, "Asunto", _subject);
 
+        _loadHtml.Text = "Cargar plantilla HTML...";
+        _loadHtml.Width = 190;
+        _loadHtml.Height = 34;
+        StyleButton(_loadHtml, false);
+        _loadHtml.Click += (_, _) => SelectHtmlTemplate();
+        AddRow(layout, 5, "Plantilla", _loadHtml);
+
         _body.Multiline = true;
         _body.ScrollBars = ScrollBars.Vertical;
         _body.AcceptsReturn = true;
         _body.Font = new Font("Consolas", 10F);
         _body.Text = "<html>\r\n<body style=\"font-family:Arial,sans-serif\">\r\n  <p>Hola {{nombre}},</p>\r\n  <p>Escribe aquí tu mensaje.</p>\r\n</body>\r\n</html>";
         _body.Dock = DockStyle.Fill;
-        AddRow(layout, 5, "Mensaje HTML", _body);
+        AddRow(layout, 6, "Código HTML", _body);
 
-        _recipientInfo.Text = "En individual, escribe una dirección. En campaña, importa un Excel con email en la columna A y nombre en la B.";
+        _recipientInfo.Text = "En individual, escribe una dirección. En campaña, importa un Excel con el correo en la columna A y el nombre en la B.";
         _recipientInfo.ForeColor = Muted;
         _recipientInfo.Dock = DockStyle.Fill;
-        layout.Controls.Add(_recipientInfo, 1, 6);
-        var hint = new Label { Text = "Puedes usar {{nombre}} para personalizar cada correo de la campaña.", ForeColor = Muted, Dock = DockStyle.Fill };
-        layout.Controls.Add(hint, 1, 7);
+        layout.Controls.Add(_recipientInfo, 1, 7);
+        var hint = new Label { Text = "La plantilla se envía como HTML. Usa {{nombre}} si quieres personalizar cada mensaje.", ForeColor = Muted, Dock = DockStyle.Fill };
+        layout.Controls.Add(hint, 1, 8);
         page.Controls.Add(layout);
     }
 
@@ -234,6 +243,27 @@ public sealed class Form1 : Form
             : _recipients.Count == 0
                 ? "Importa un Excel (.xlsx). Columna A: email · Columna B: nombre. La primera fila contiene los encabezados."
                 : $"Archivo preparado: {_recipients.Count} destinatarios válidos y sin duplicados.";
+    }
+
+    private void SelectHtmlTemplate()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Filter = "Plantillas HTML (*.html;*.htm)|*.html;*.htm|Todos los archivos (*.*)|*.*",
+            Title = "Seleccionar plantilla HTML"
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+        try
+        {
+            _body.Text = File.ReadAllText(dialog.FileName);
+            SetStatus("Plantilla HTML cargada: " + Path.GetFileName(dialog.FileName));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "No se pudo cargar la plantilla HTML: " + ex.Message,
+                "Error al cargar plantilla", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     private void SelectExcel()
