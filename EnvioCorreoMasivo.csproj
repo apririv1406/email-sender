@@ -7,11 +7,12 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Content Include="docs/aprstudio-icon" Link="Resources/aprstudio-icon.svg" CopyToOutputDirectory="PreserveNewest" />
+
     <AssemblyName>APRStudio.EmailSender</AssemblyName>
     <RootNamespace>EnvioCorreoMasivo</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="docs/aprstudio-icon" Link="Resources/aprstudio-icon.svg" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
     <PackageReference Include="MailKit" Version="4.14.1" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
