@@ -40,7 +40,7 @@ public sealed class Form1 : Form
 
     private static readonly Color Ink = Color.FromArgb(35, 42, 52);
     private static readonly Color Muted = Color.FromArgb(105, 115, 128);
-    private static readonly Color Accent = Color.FromArgb(130, 77, 59);
+    private static readonly Color Accent = Color.FromArgb(37, 99, 235);
     private static readonly Color Canvas = Color.FromArgb(246, 247, 249);
 
     public Form1()
@@ -48,7 +48,7 @@ public sealed class Form1 : Form
         Text = "APRStudio | Email Sender";
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(900, 620);
+        MinimumSize = new Size(1120, 760);
         Size = new Size(1040, 720);
         BackColor = Canvas;
         Font = new Font("Segoe UI", 10F);
@@ -64,9 +64,9 @@ public sealed class Form1 : Form
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
         Controls.Add(root);
-        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
-        var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(20, 8) };
-        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(18, 28) };
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };\n        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(48, 48), Location = new Point(18, 11), DefaultBackgroundColor = Color.Transparent };\n        logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;\n        header.Controls.Add(logo);\n        Load += async (_, _) => await LoadBrandLogoAsync(logo);
+        var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(78, 8) };
+        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(76, 28) };
         _backButton.Text = "←  Inicio";
         _backButton.Size = new Size(105, 34);
         _backButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -120,6 +120,21 @@ public sealed class Form1 : Form
         ShowHome();
     }
 
+    private static async Task LoadBrandLogoAsync(Microsoft.Web.WebView2.WinForms.WebView2 view)
+    {
+        try
+        {
+            var logoPath = Path.Combine(AppContext.BaseDirectory, "Resources", "aprstudio-icon.svg");
+            if (!File.Exists(logoPath)) return;
+            await view.EnsureCoreWebView2Async();
+            view.Source = new Uri(logoPath);
+        }
+        catch
+        {
+            view.Visible = false;
+        }
+    }
+
     private void BuildHome()
     {
         _homePanel.Dock = DockStyle.Fill;
@@ -144,7 +159,7 @@ public sealed class Form1 : Form
             Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
             ForeColor = Accent,
             AutoSize = true,
-            Location = new Point(26, 19)
+            Location = new Point(116, 19)
         };
         var heading = new Label
         {
@@ -152,7 +167,7 @@ public sealed class Form1 : Form
             Font = new Font("Segoe UI", 21F, FontStyle.Bold),
             ForeColor = Ink,
             AutoSize = true,
-            Location = new Point(24, 43)
+            Location = new Point(114, 43)
         };
         var sub = new Label
         {
