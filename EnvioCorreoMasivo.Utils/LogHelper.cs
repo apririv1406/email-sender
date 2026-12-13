@@ -1,24 +1,23 @@
-using System;
 using System.IO;
-using System.Windows.Forms;
 
 namespace EnvioCorreoMasivo.Utils;
 
 public static class LogHelper
 {
-	private static readonly string rutaLog = Path.Combine(Application.StartupPath, "logs.txt");
+    private static readonly string LogDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "APR Studio", "Email Sender");
 
-	public static void Escribir(string mensaje)
-	{
-		File.AppendAllText(rutaLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {mensaje}\r\n");
-	}
+    private static string LogPath => Path.Combine(LogDirectory, "activity.log");
 
-	public static string Leer()
-	{
-		if (!File.Exists(rutaLog))
-		{
-			return "";
-		}
-		return File.ReadAllText(rutaLog);
-	}
+    public static void Escribir(string mensaje)
+    {
+        Directory.CreateDirectory(LogDirectory);
+        File.AppendAllText(LogPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {mensaje}{Environment.NewLine}");
+    }
+
+    public static string Leer()
+    {
+        return File.Exists(LogPath) ? File.ReadAllText(LogPath) : "";
+    }
 }
