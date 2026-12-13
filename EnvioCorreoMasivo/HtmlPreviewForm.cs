@@ -21,10 +21,10 @@ public sealed class HtmlPreviewForm : Form
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(1120, 820);
         MinimumSize = new Size(420, 560);
-        BackColor = Color.FromArgb(246, 247, 249);
+        BackColor = Color.FromArgb(245, 241, 235);
         Font = new Font("Segoe UI", 9.5F);
 
-        var toolbar = new Panel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(12), BackColor = Color.White };
+        var toolbar = new Panel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(12), BackColor = Color.FromArgb(250, 248, 245) };
         var label = new Label { Text = "Previsualizar en:", AutoSize = true, Location = new Point(14, 17) };
         _device.DropDownStyle = ComboBoxStyle.DropDownList;
         _device.Items.AddRange(["Escritorio", "Móvil"]);
@@ -126,7 +126,7 @@ public sealed class HtmlPreviewForm : Form
             }
         }
         var previewWidth = _device.SelectedIndex == 1 ? "375px" : "680px";
-        var shell = "<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;min-height:100%;background:#eef1f4}body{padding:24px;box-sizing:border-box;display:flex;justify-content:center;align-items:flex-start}iframe{display:block;width:100%;max-width:" + previewWidth + ";height:calc(100vh - 48px);min-height:650px;border:0;background:#fff;box-shadow:0 3px 18px rgba(20,30,45,.12)}</style></head><body><iframe sandbox='allow-same-origin allow-scripts' srcdoc='" + System.Net.WebUtility.HtmlEncode(html).Replace("&#39;", "&apos;") + "'></iframe></body></html>";
+        var shell = "<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;min-height:100%;background:#F5F1EB}body{padding:24px;box-sizing:border-box;display:flex;justify-content:center;align-items:flex-start}iframe{display:block;width:100%;max-width:" + previewWidth + ";height:calc(100vh - 48px);min-height:650px;border:0;background:#fff;box-shadow:0 3px 18px rgba(38,63,85,.12)}</style></head><body><iframe sandbox='allow-same-origin allow-scripts' srcdoc='" + System.Net.WebUtility.HtmlEncode(html).Replace("&#39;", "&apos;") + "'></iframe></body></html>";
         _browser.NavigateToString(shell);
     }
 
