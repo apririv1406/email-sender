@@ -70,15 +70,14 @@ public sealed class Form1 : Form
         logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         header.Controls.Add(logo);
         Load += (_, _) => LoadBrandLogo(logo);
-        var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(96, 8) };
-        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(94, 28) };
+        var brand = new Label { Text = "APRStudio Email Sender", Font = new Font("Segoe UI", 15F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(96, 20) };
         _backButton.Text = "Inicio";
         _backButton.Size = new Size(105, 34);
         _backButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _backButton.Location = new Point(header.ClientSize.Width - 125, 18);
         StyleButton(_backButton, false);
         _backButton.Click += (_, _) => ShowHome();
-        header.Controls.AddRange([brand, title, _backButton]);
+        header.Controls.AddRange([brand, _backButton]);
         header.Resize += (_, _) => _backButton.Location = new Point(header.ClientSize.Width - 125, 18);
         root.Controls.Add(header, 0, 0);
         _contentHost.Dock = DockStyle.Fill;
@@ -156,29 +155,21 @@ public sealed class Form1 : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
-            Padding = new Padding(30, 26, 30, 24),
+            Padding = new Padding(30, 18, 30, 24),
             BackColor = Canvas
         };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 142));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
 
-        var hero = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(250, 248, 245), Padding = new Padding(26, 18, 26, 16) };
-        var eyebrow = new Label
-        {
-            Text = "APRSTUDIO  /  HERRAMIENTA DE CORREO",
-            Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-            ForeColor = Accent,
-            AutoSize = true,
-            Location = new Point(116, 19)
-        };
+        var hero = new Panel { Dock = DockStyle.Fill, BackColor = Canvas, Padding = new Padding(26, 10, 26, 8) };
         var heading = new Label
         {
-            Text = "Gestiona tus correos,\nsin complicaciones.",
-            Font = new Font("Segoe UI", 21F, FontStyle.Bold),
+            Text = "Gestiona tus correos, sin complicaciones.",
+            Font = new Font("Segoe UI", 19F, FontStyle.Bold),
             ForeColor = Ink,
             AutoSize = true,
-            Location = new Point(114, 43)
+            Location = new Point(26, 12)
         };
         var sub = new Label
         {
@@ -186,10 +177,9 @@ public sealed class Form1 : Form
             Font = new Font("Segoe UI", 9.5F),
             ForeColor = Muted,
             AutoSize = true,
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
-            Location = new Point(600, 78)
+            Location = new Point(28, 54)
         };
-        hero.Controls.AddRange([eyebrow, heading, sub]);
+        hero.Controls.AddRange([heading, sub]);
         layout.Controls.Add(hero, 0, 0);
 
         var cards = new TableLayoutPanel
