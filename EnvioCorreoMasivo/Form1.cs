@@ -16,6 +16,7 @@ public sealed class Form1 : Form
     private readonly TextBox _body = new();
     private readonly Button _loadHtml = new();
     private readonly Button _previewHtml = new();
+    private HtmlPreviewForm? _htmlPreview;
     private readonly TextBox _excelPath = new();
     private readonly Label _recipientInfo = new();
     private readonly TextBox _smtp = new();
@@ -161,6 +162,7 @@ public sealed class Form1 : Form
         _body.Font = new Font("Consolas", 10F);
         _body.Text = "<html>\r\n<body style=\"font-family:Arial,sans-serif\">\r\n  <p>Hola {{nombre}},</p>\r\n  <p>Escribe aquí tu mensaje.</p>\r\n</body>\r\n</html>";
         _body.Dock = DockStyle.Fill;
+        _body.TextChanged += (_, _) => _htmlPreview?.RefreshPreview();
         AddRow(layout, 6, "Código HTML", _body);
 
         _recipientInfo.Text = "En individual, escribe una dirección. En campaña, importa un Excel con el correo en la columna A y el nombre en la B.";
@@ -258,8 +260,16 @@ public sealed class Form1 : Form
     {
         var sampleName = _recipients.FirstOrDefault().Nombre;
         if (string.IsNullOrWhiteSpace(sampleName)) sampleName = "María";
-        using var preview = new HtmlPreviewForm(() => TemplateHelper.Personalizar(_body.Text, sampleName));
-        preview.ShowDialog(this);
+        if (_htmlPreview is not null && !_htmlPreview.IsDisposed)
+        {
+            _htmlPreview.Activate();
+            _htmlPreview.RefreshPreview();
+            return;
+        }
+
+        _htmlPreview = new HtmlPreviewForm(() => TemplateHelper.Personalizar(_body.Text, sampleName));
+        _htmlPreview.FormClosed += (_, _) => _htmlPreview = null;
+        _htmlPreview.Show(this);
     }
 
     private void SelectHtmlTemplate()
