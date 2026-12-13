@@ -267,7 +267,7 @@ public sealed class Form1 : Form
         var button = new Button
         {
             Text = action,
-            Size = new Size(175, 40),
+            Size = new Size(190, 44),
             Location = new Point(18, 166),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
         };
