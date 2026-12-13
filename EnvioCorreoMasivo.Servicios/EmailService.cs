@@ -53,8 +53,7 @@ public class EmailService
                 && (int)commandException.StatusCode < 500
                 || ex is IOException
                 || ex is SocketException
-                || ex is TimeoutException
-                || ex is ServiceNotConnectedException;
+                || ex is TimeoutException;
             return false;
         }
     }
