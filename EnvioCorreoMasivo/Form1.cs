@@ -440,7 +440,10 @@ public sealed class Form1 : Form
         button.ForeColor = primary ? Color.White : Ink;
         button.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         button.Cursor = Cursors.Hand;
-        button.Margin = new Padding(5);\n        button.AutoEllipsis = true;\n        button.TextAlign = ContentAlignment.MiddleCenter;\n        button.Padding = new Padding(8, 0, 8, 0);
+        button.Margin = new Padding(5);
+        button.AutoEllipsis = true;
+        button.TextAlign = ContentAlignment.MiddleCenter;
+        button.Padding = new Padding(8, 0, 8, 0);
     }
 
     private void UpdateMode()
