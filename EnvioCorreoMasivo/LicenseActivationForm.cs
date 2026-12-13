@@ -39,7 +39,7 @@ internal sealed class LicenseActivationForm : Form
         _key.Location = new Point(30, 112);
         _key.Size = new Size(420, 34);
         _key.Font = new Font("Consolas", 12F);
-        _key.PlaceholderText = "APR-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX";
+        _key.PlaceholderText = "APR-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX";
         _key.CharacterCasing = CharacterCasing.Upper;
         _key.MaxLength = 48;
 
