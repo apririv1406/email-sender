@@ -116,6 +116,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (request.method === "GET" && url.pathname === "/admin") {
+        return env.ASSETS.fetch(new Request(new URL("/admin.html", request.url), request));
+      }
       if (url.pathname.startsWith("/admin/")) return await admin(request, env, url);
       if (request.method === "POST" && url.pathname === "/activate") return await activate(request, env);
       if (request.method === "POST" && url.pathname === "/validate") return await validate(request, env);
