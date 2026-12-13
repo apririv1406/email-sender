@@ -1,0 +1,22 @@
+# Build output
+bin/
+obj/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+*.user
+*.suo
+*.cache
+*.log
+
+# IDE
+.vs/
+.idea/
+.vscode/
+
+# Local configuration and secrets
+.env
+.env.*
+appsettings.Local.json
