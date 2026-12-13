@@ -41,8 +41,8 @@ public sealed class Form1 : Form
     {
         Text = "APR Studio | Email Sender";
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(920, 680);
-        Size = new Size(1120, 800);
+        MinimumSize = new Size(900, 620);
+        Size = new Size(1040, 720);
         BackColor = Canvas;
         Font = new Font("Segoe UI", 10F);
         BuildInterface();
@@ -52,10 +52,10 @@ public sealed class Form1 : Form
 
     private void BuildInterface()
     {
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(24) };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(18) };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 86));
         Controls.Add(root);
 
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(22, 14, 22, 14) };
@@ -67,31 +67,35 @@ public sealed class Form1 : Form
         root.Controls.Add(header, 0, 0);
 
         var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(18, 7) };
-        var compose = new TabPage("Redactar") { BackColor = Color.White, Padding = new Padding(22) };
-        var settings = new TabPage("Configuración") { BackColor = Color.White, Padding = new Padding(22) };
-        var history = new TabPage("Actividad") { BackColor = Color.White, Padding = new Padding(16) };
+        var compose = new TabPage("✎  Redactar") { BackColor = Color.White, Padding = new Padding(22) };
+        var settings = new TabPage("⚙  Configuración") { BackColor = Color.White, Padding = new Padding(22) };
+        var history = new TabPage("◷  Actividad") { BackColor = Color.White, Padding = new Padding(16) };
         BuildCompose(compose);
         BuildSettings(settings);
         BuildHistory(history);
         tabs.TabPages.AddRange([compose, settings, history]);
         root.Controls.Add(tabs, 0, 1);
 
-        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 10, 0, 0) };
+        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 8, 0, 4) };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
-        footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+        footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         _status.Text = "Listo para empezar";
         _status.ForeColor = Muted;
         _status.Dock = DockStyle.Fill;
         _progress.Dock = DockStyle.Fill;
         _progress.Minimum = 0;
-        _cancel.Text = "Cancelar";
+        _cancel.Text = "×  Cancelar";
+        _cancel.Height = 36;
+        _cancel.Dock = DockStyle.Fill;
         StyleButton(_cancel, false);
         _cancel.Enabled = false;
         _cancel.Click += (_, _) => _sending?.Cancel();
-        _send.Text = "Enviar";
+        _send.Text = "➤  Enviar";
+        _send.Height = 36;
+        _send.Dock = DockStyle.Fill;
         StyleButton(_send, true);
         _send.Click += async (_, _) => await SendAsync();
         footer.Controls.Add(_status, 0, 0);
@@ -129,7 +133,7 @@ public sealed class Form1 : Form
         _excelPath.Dock = DockStyle.Fill;
         _excelPath.ReadOnly = true;
         _excelPath.PlaceholderText = "Selecciona un archivo .xlsx";
-        var browse = new Button { Text = "Elegir Excel", Dock = DockStyle.Right, Width = 125 };
+        var browse = new Button { Text = "▤  Elegir Excel", Dock = DockStyle.Right, Width = 135 };
         StyleButton(browse, false);
         browse.Click += (_, _) => SelectExcel();
         excelPanel.Controls.Add(_excelPath);
@@ -141,12 +145,12 @@ public sealed class Form1 : Form
         _subject.PlaceholderText = "Asunto del correo";
         AddRow(layout, 4, "Asunto", _subject);
 
-        _loadHtml.Text = "Cargar plantilla HTML...";
-        _loadHtml.Width = 190;
+        _loadHtml.Text = "▧  Cargar plantilla HTML";
+        _loadHtml.Width = 205;
         _loadHtml.Height = 34;
         StyleButton(_loadHtml, false);
         _loadHtml.Click += (_, _) => SelectHtmlTemplate();
-        _previewHtml.Text = "Vista previa";
+        _previewHtml.Text = "◉  Vista previa";
         _previewHtml.Width = 130;
         _previewHtml.Height = 34;
         StyleButton(_previewHtml, true);
@@ -197,10 +201,10 @@ public sealed class Form1 : Form
         layout.Controls.Add(_ssl, 1, 4);
 
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight };
-        var save = new Button { Text = "Guardar configuración", Width = 190, Height = 38 };
+        var save = new Button { Text = "✓  Guardar configuración", Width = 210, Height = 38 };
         StyleButton(save, true);
         save.Click += (_, _) => SaveSettings();
-        var test = new Button { Text = "Enviar correo de prueba", Width = 190, Height = 38 };
+        var test = new Button { Text = "➤  Enviar correo de prueba", Width = 220, Height = 38 };
         StyleButton(test, false);
         test.Click += async (_, _) => await TestSmtpAsync();
         actions.Controls.AddRange([save, test]);
