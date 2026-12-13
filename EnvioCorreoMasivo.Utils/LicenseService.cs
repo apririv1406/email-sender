@@ -10,6 +10,7 @@ public static class LicenseService
 {
     // Must match the deployed Cloudflare Worker URL.
     public const string ApiBaseUrl = "https://email-sender-licenses.aprstudio.workers.dev";
+    public static string? StartupMessage { get; private set; }
     private const int OfflineGraceDays = 7;
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly string DataDirectory = Path.Combine(
@@ -58,29 +59,26 @@ public static class LicenseService
                 else if ((int)response.StatusCode >= 500)
                 {
                     if (IsOfflineCacheValid(cache)) return true;
-                    MessageBox.Show("No se ha podido validar la licencia y ha terminado el margen de 7 días sin conexión.",
-                        "Licencia no disponible", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    StartupMessage = "No se ha podido validar la licencia y ha terminado el margen de 7 días sin conexión.";
                     return false;
                 }
                 else
                 {
                     var data = await response.Content.ReadFromJsonAsync<LicenseResponse>();
                     DeleteCache();
-                    MessageBox.Show(data?.Error ?? "La licencia ya no está activa. Contacta con APRStudio.",
-                        "Licencia no válida", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    StartupMessage = data?.Error ?? "La licencia ya no está activa. Contacta con APRStudio.";
                 }
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
             {
                 if (IsOfflineCacheValid(cache)) return true;
-                MessageBox.Show("No se ha podido contactar con el servidor de licencias y el margen de 7 días sin conexión ha terminado.\r\n\r\n" + ex.Message,
-                    "No se puede validar la licencia", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                StartupMessage = "No se ha podido contactar con el servidor de licencias y el margen de 7 días sin conexión ha terminado. " + ex.Message;
                 return false;
             }
         }
 
-        using var activation = new LicenseActivationForm();
-        return activation.ShowDialog() == DialogResult.OK;
+        StartupMessage ??= "Introduce tu clave de licencia para activar Email Sender.";
+        return false;
     }
 
     public static async Task<(bool Success, string Message)> ActivateAsync(string key)
