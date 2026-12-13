@@ -1,4 +1,4 @@
-name: Build
+name: Build and package
 
 on:
   push:
@@ -12,18 +12,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+
       - name: Restore
         run: dotnet restore EnvioCorreoMasivo.csproj
+
       - name: Build
         run: dotnet build EnvioCorreoMasivo.csproj --configuration Release --no-restore
+
       - name: Publish self-contained Windows x64
         if: github.event_name == 'push'
         run: dotnet publish EnvioCorreoMasivo.csproj --configuration Release --runtime win-x64 --self-contained true --output ./artifacts/EmailSender-win-x64
-      - name: Upload deployment package
+
+      - name: Upload portable deployment package
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
@@ -31,3 +36,32 @@ jobs:
           path: ./artifacts/EmailSender-win-x64/
           if-no-files-found: error
           compression-level: 6
+
+      - name: Download Microsoft WebView2 Bootstrapper
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ./artifacts/prerequisites | Out-Null
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "./artifacts/prerequisites/MicrosoftEdgeWebView2Setup.exe"
+
+      - name: Install Inno Setup
+        if: github.event_name == 'push'
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows installer
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "No se encuentra Inno Setup Compiler: $iscc" }
+          & $iscc /DAppVersion=1.0.0 installer/EmailSender.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload Windows installer
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: APRStudio-EmailSender-Setup
+          path: ./artifacts/installer/APRStudio-EmailSender-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
