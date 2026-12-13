@@ -125,8 +125,8 @@ public class Form1 : Form
 			}
 			else
 			{
-				MessageBox.Show("Error enviando correo de prueba.");
-				Log("ERROR SMTP → Falló el envío de prueba");
+				MessageBox.Show("No se pudo enviar el correo de prueba.\n" + emailService.UltimoError);
+				Log("ERROR SMTP → " + emailService.UltimoError);
 			}
 		}
 		catch (Exception ex)
@@ -148,6 +148,11 @@ public class Form1 : Form
 		{
 			List<(string, string)> destinatarios = ExcelHelper.LeerDestinatarios(rutaExcel);
 			int total = destinatarios.Count;
+			if (total == 0)
+			{
+				MessageBox.Show("No se han encontrado destinatarios válidos en el Excel.");
+				return;
+			}
 			progressBar.Maximum = total;
 			progressBar.Value = 0;
 			int enviados = 0;
@@ -168,7 +173,7 @@ public class Form1 : Form
 				else
 				{
 					fallidos++;
-					Log("✖ Error con " + d.Item1);
+					Log("✖ Error con " + d.Item1 + ": " + emailService.UltimoError);
 				}
 				progressBar.Value++;
 				Application.DoEvents();
@@ -204,6 +209,16 @@ public class Form1 : Form
 		if (string.IsNullOrWhiteSpace(txtEmail.Text) || string.IsNullOrWhiteSpace(txtPassword.Text) || string.IsNullOrWhiteSpace(txtSMTP.Text))
 		{
 			MessageBox.Show("Completa la configuración SMTP.");
+			return false;
+		}
+		if (!int.TryParse(txtPuerto.Text, out int puerto) || puerto is < 1 or > 65535)
+		{
+			MessageBox.Show("Introduce un puerto SMTP válido.");
+			return false;
+		}
+		if (string.IsNullOrWhiteSpace(txtAsunto.Text))
+		{
+			MessageBox.Show("Escribe el asunto del correo.");
 			return false;
 		}
 		return true;
