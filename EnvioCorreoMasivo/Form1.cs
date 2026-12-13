@@ -1,539 +1,430 @@
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Drawing;
-using System.IO;
-using System.Threading.Tasks;
+using System.Net.Mail;
 using System.Windows.Forms;
 using EnvioCorreoMasivo.Servicios;
 using EnvioCorreoMasivo.Utils;
 
 namespace EnvioCorreoMasivo;
 
-public class Form1 : Form
+public sealed class Form1 : Form
 {
-	private string rutaExcel = "";
+    private readonly EmailService _emailService = new();
+    private readonly ComboBox _mode = new();
+    private readonly TextBox _to = new();
+    private readonly TextBox _cc = new();
+    private readonly TextBox _subject = new();
+    private readonly TextBox _body = new();
+    private readonly TextBox _excelPath = new();
+    private readonly Label _recipientInfo = new();
+    private readonly TextBox _smtp = new();
+    private readonly TextBox _port = new();
+    private readonly TextBox _account = new();
+    private readonly TextBox _password = new();
+    private readonly CheckBox _ssl = new();
+    private readonly TextBox _log = new();
+    private readonly ProgressBar _progress = new();
+    private readonly Label _status = new();
+    private readonly Button _send = new();
+    private readonly Button _cancel = new();
+    private CancellationTokenSource? _sending;
+    private List<(string Email, string Nombre)> _recipients = new();
 
-	private string plantillaHTML = "";
+    private static readonly Color Ink = Color.FromArgb(35, 42, 52);
+    private static readonly Color Muted = Color.FromArgb(105, 115, 128);
+    private static readonly Color Accent = Color.FromArgb(130, 77, 59);
+    private static readonly Color Canvas = Color.FromArgb(246, 247, 249);
 
-	private readonly EmailService emailService = new EmailService();
+    public Form1()
+    {
+        Text = "APR Studio | Email Sender";
+        StartPosition = FormStartPosition.CenterScreen;
+        MinimumSize = new Size(920, 680);
+        Size = new Size(1120, 800);
+        BackColor = Canvas;
+        Font = new Font("Segoe UI", 10F);
+        BuildInterface();
+        LoadSettings();
+        UpdateMode();
+    }
 
-	private IContainer components;
+    private void BuildInterface()
+    {
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(24) };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
+        Controls.Add(root);
 
-	private Panel headerPanel;
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(22, 14, 22, 14) };
+        var brand = new Label { Text = "APR STUDIO", Font = new Font("Segoe UI", 11F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(20, 12) };
+        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 22F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(18, 30) };
+        var tagline = new Label { Text = "Envía correos individuales y campañas desde un solo lugar", Font = new Font("Segoe UI", 9.5F), ForeColor = Muted, AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        header.Controls.AddRange([brand, title, tagline]);
+        header.Resize += (_, _) => tagline.Location = new Point(Math.Max(430, header.ClientSize.Width - tagline.Width - 22), 36);
+        root.Controls.Add(header, 0, 0);
 
-	private PictureBox pictureLogo;
+        var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(18, 7) };
+        var compose = new TabPage("Redactar") { BackColor = Color.White, Padding = new Padding(22) };
+        var settings = new TabPage("Configuración") { BackColor = Color.White, Padding = new Padding(22) };
+        var history = new TabPage("Actividad") { BackColor = Color.White, Padding = new Padding(16) };
+        BuildCompose(compose);
+        BuildSettings(settings);
+        BuildHistory(history);
+        tabs.TabPages.AddRange([compose, settings, history]);
+        root.Controls.Add(tabs, 0, 1);
 
-	private TabControl tabControl;
+        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 10, 0, 0) };
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+        footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+        footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _status.Text = "Listo para empezar";
+        _status.ForeColor = Muted;
+        _status.Dock = DockStyle.Fill;
+        _progress.Dock = DockStyle.Fill;
+        _progress.Minimum = 0;
+        _cancel.Text = "Cancelar";
+        StyleButton(_cancel, false);
+        _cancel.Enabled = false;
+        _cancel.Click += (_, _) => _sending?.Cancel();
+        _send.Text = "Enviar";
+        StyleButton(_send, true);
+        _send.Click += async (_, _) => await SendAsync();
+        footer.Controls.Add(_status, 0, 0);
+        footer.Controls.Add(_progress, 0, 1);
+        footer.Controls.Add(_cancel, 1, 1);
+        footer.Controls.Add(_send, 2, 1);
+        root.Controls.Add(footer, 0, 2);
+    }
 
-	private TabPage tabDatos;
+    private void BuildCompose(TabPage page)
+    {
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 8, AutoScroll = true };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 155));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
 
-	private TabPage tabMensaje;
+        _mode.DropDownStyle = ComboBoxStyle.DropDownList;
+        _mode.Items.AddRange(["Correo individual", "Campaña desde Excel"]);
+        _mode.SelectedIndex = 0;
+        _mode.SelectedIndexChanged += (_, _) => UpdateMode();
+        AddRow(layout, 0, "Tipo de envío", _mode);
 
-	private TabPage tabConfig;
+        _to.PlaceholderText = "destinatario@empresa.com";
+        AddRow(layout, 1, "Destinatario", _to);
 
-	private TabPage tabLogs;
+        var excelPanel = new Panel { Dock = DockStyle.Fill };
+        _excelPath.Dock = DockStyle.Fill;
+        _excelPath.ReadOnly = true;
+        _excelPath.PlaceholderText = "Selecciona un archivo .xlsx";
+        var browse = new Button { Text = "Elegir Excel", Dock = DockStyle.Right, Width = 125 };
+        StyleButton(browse, false);
+        browse.Click += (_, _) => SelectExcel();
+        excelPanel.Controls.Add(_excelPath);
+        excelPanel.Controls.Add(browse);
+        AddRow(layout, 2, "Archivo Excel", excelPanel);
 
-	private Label lblExcel;
+        _cc.PlaceholderText = "Copia (opcional)";
+        AddRow(layout, 3, "Con copia", _cc);
+        _subject.PlaceholderText = "Asunto del correo";
+        AddRow(layout, 4, "Asunto", _subject);
 
-	private Label lblExcelHelp;
+        _body.Multiline = true;
+        _body.ScrollBars = ScrollBars.Vertical;
+        _body.AcceptsReturn = true;
+        _body.Font = new Font("Consolas", 10F);
+        _body.Text = "<html>\r\n<body style=\"font-family:Arial,sans-serif\">\r\n  <p>Hola {{nombre}},</p>\r\n  <p>Escribe aquí tu mensaje.</p>\r\n</body>\r\n</html>";
+        _body.Dock = DockStyle.Fill;
+        AddRow(layout, 5, "Mensaje HTML", _body);
 
-	private TextBox txtExcel;
+        _recipientInfo.Text = "En individual, escribe una dirección. En campaña, importa un Excel con email en la columna A y nombre en la B.";
+        _recipientInfo.ForeColor = Muted;
+        _recipientInfo.Dock = DockStyle.Fill;
+        layout.Controls.Add(_recipientInfo, 1, 6);
+        var hint = new Label { Text = "Puedes usar {{nombre}} para personalizar cada correo de la campaña.", ForeColor = Muted, Dock = DockStyle.Fill };
+        layout.Controls.Add(hint, 1, 7);
+        page.Controls.Add(layout);
+    }
 
-	private Button btnCargarExcel;
+    private void BuildSettings(TabPage page)
+    {
+        var layout = new TableLayoutPanel { Dock = DockStyle.Top, Width = 760, Height = 330, ColumnCount = 2, RowCount = 7 };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        for (var i = 0; i < 6; i++) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
 
-	private Label lblAsunto;
+        _account.PlaceholderText = "cuenta@dominio.com";
+        AddRow(layout, 0, "Correo de envío", _account);
+        _password.UseSystemPasswordChar = true;
+        _password.PlaceholderText = "Contraseña o contraseña de aplicación";
+        AddRow(layout, 1, "Contraseña", _password);
+        _smtp.PlaceholderText = "smtp.dominio.com";
+        AddRow(layout, 2, "Servidor SMTP", _smtp);
+        _port.PlaceholderText = "587";
+        AddRow(layout, 3, "Puerto", _port);
+        _ssl.Text = "Usar conexión segura (TLS)";
+        _ssl.Checked = true;
+        _ssl.Dock = DockStyle.Fill;
+        layout.Controls.Add(_ssl, 1, 4);
 
-	private TextBox txtAsunto;
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight };
+        var save = new Button { Text = "Guardar configuración", Width = 190, Height = 38 };
+        StyleButton(save, true);
+        save.Click += (_, _) => SaveSettings();
+        var test = new Button { Text = "Enviar correo de prueba", Width = 190, Height = 38 };
+        StyleButton(test, false);
+        test.Click += async (_, _) => await TestSmtpAsync();
+        actions.Controls.AddRange([save, test]);
+        layout.Controls.Add(actions, 1, 6);
 
-	private TextBox txtHTML;
+        var note = new Label { Text = "La configuración se guarda en este usuario de Windows. La contraseña se protege con DPAPI y no se comparte con otras instalaciones.", ForeColor = Muted, Dock = DockStyle.Top, Height = 55 };
+        page.Controls.Add(note);
+        page.Controls.Add(layout);
+    }
 
-	private Button btnCargarPlantilla;
+    private void BuildHistory(TabPage page)
+    {
+        _log.Dock = DockStyle.Fill;
+        _log.Multiline = true;
+        _log.ReadOnly = true;
+        _log.ScrollBars = ScrollBars.Vertical;
+        _log.BackColor = Color.FromArgb(249, 250, 251);
+        _log.Font = new Font("Consolas", 9.5F);
+        _log.Text = LogHelper.Leer();
+        page.Controls.Add(_log);
+    }
 
-	private Label lblConfigHelp;
+    private static void AddRow(TableLayoutPanel layout, int row, string label, Control control)
+    {
+        var caption = new Label { Text = label, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Ink, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
+        control.Dock = DockStyle.Fill;
+        if (control is TextBox text) text.Margin = new Padding(3, 7, 18, 7);
+        layout.Controls.Add(caption, 0, row);
+        layout.Controls.Add(control, 1, row);
+    }
 
-	private TextBox txtEmail;
+    private static void StyleButton(Button button, bool primary)
+    {
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = primary ? 0 : 1;
+        button.FlatAppearance.BorderColor = Color.FromArgb(215, 219, 225);
+        button.BackColor = primary ? Accent : Color.White;
+        button.ForeColor = primary ? Color.White : Ink;
+        button.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        button.Cursor = Cursors.Hand;
+        button.Margin = new Padding(5);
+    }
 
-	private TextBox txtPassword;
+    private void UpdateMode()
+    {
+        var individual = _mode.SelectedIndex == 0;
+        _to.Enabled = individual;
+        _excelPath.Enabled = !individual;
+        _recipientInfo.Text = individual
+            ? "Introduce una dirección de correo. Puedes añadir una copia si lo necesitas."
+            : _recipients.Count == 0
+                ? "Importa un Excel (.xlsx). Columna A: email · Columna B: nombre. La primera fila contiene los encabezados."
+                : $"Archivo preparado: {_recipients.Count} destinatarios válidos y sin duplicados.";
+    }
 
-	private TextBox txtSMTP;
+    private void SelectExcel()
+    {
+        using var dialog = new OpenFileDialog { Filter = "Archivos Excel (*.xlsx)|*.xlsx", Title = "Seleccionar destinatarios" };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            _recipients = ExcelHelper.LeerDestinatarios(dialog.FileName);
+            _excelPath.Text = dialog.FileName;
+            _recipientInfo.Text = $"Archivo preparado: {_recipients.Count} destinatarios válidos y sin duplicados.";
+            SetStatus($"{_recipients.Count} destinatarios listos");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "No se pudo leer el Excel: " + ex.Message, "APR Studio Email Sender", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
 
-	private TextBox txtPuerto;
+    private async Task TestSmtpAsync()
+    {
+        if (!ValidateSmtp()) return;
+        SaveSettings();
+        SetBusy(true);
+        try
+        {
+            var ok = await _emailService.EnviarCorreoAsync(_smtp.Text.Trim(), int.Parse(_port.Text), _ssl.Checked,
+                _account.Text.Trim(), _password.Text, _account.Text.Trim(), "", "Prueba de conexión - APR Studio",
+                "<p>La configuración SMTP de APR Studio Email Sender funciona correctamente.</p>");
+            if (ok)
+            {
+                WriteLog("Prueba SMTP enviada correctamente.");
+                MessageBox.Show(this, "El correo de prueba se ha enviado correctamente.", "Conexión correcta", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                WriteLog("Error de prueba SMTP: " + _emailService.UltimoError);
+                MessageBox.Show(this, "No se pudo enviar el correo de prueba.\r\n\r\n" + _emailService.UltimoError, "Error SMTP", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        finally { SetBusy(false); }
+    }
 
-	private CheckBox chkSSL;
+    private async Task SendAsync()
+    {
+        if (!ValidateSmtp()) return;
+        var individual = _mode.SelectedIndex == 0;
+        if (string.IsNullOrWhiteSpace(_subject.Text) || string.IsNullOrWhiteSpace(_body.Text))
+        {
+            MessageBox.Show(this, "Escribe el asunto y el contenido del mensaje.", "Faltan datos", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
 
-	private Button btnTestSMTP;
+        List<(string Email, string Nombre)> targets;
+        if (individual)
+        {
+            if (!IsValidEmail(_to.Text))
+            {
+                MessageBox.Show(this, "Introduce una dirección de correo válida.", "Destinatario no válido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            targets = [(_to.Text.Trim(), "")];
+        }
+        else
+        {
+            if (_recipients.Count == 0)
+            {
+                MessageBox.Show(this, "Primero selecciona un Excel con destinatarios.", "Falta el Excel", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            targets = _recipients;
+        }
 
-	private TextBox txtLogs;
+        if (!string.IsNullOrWhiteSpace(_cc.Text) && !IsValidEmail(_cc.Text))
+        {
+            MessageBox.Show(this, "La dirección de copia no parece válida.", "Copia no válida", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
 
-	private Button btnEnviar;
+        var confirmation = MessageBox.Show(this,
+            individual ? $"Se enviará un correo a:\r\n{targets[0].Email}\r\n\r\n¿Continuar?" : $"Se enviará la campaña a {targets.Count} destinatarios.\r\n\r\n¿Continuar?",
+            "Confirmar envío", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (confirmation != DialogResult.Yes) return;
 
-	private ProgressBar progressBar;
+        SaveSettings();
+        _sending = new CancellationTokenSource();
+        SetBusy(true);
+        _progress.Minimum = 0;
+        _progress.Maximum = targets.Count;
+        _progress.Value = 0;
+        var sent = 0;
+        var failed = 0;
+        WriteLog($"Inicio de {(individual ? "correo individual" : "campaña")}: {targets.Count} destinatario(s).");
 
-	private Label label1;
+        try
+        {
+            foreach (var target in targets)
+            {
+                _sending.Token.ThrowIfCancellationRequested();
+                var html = TemplateHelper.Personalizar(_body.Text, target.Nombre);
+                var ok = await _emailService.EnviarCorreoAsync(_smtp.Text.Trim(), int.Parse(_port.Text), _ssl.Checked,
+                    _account.Text.Trim(), _password.Text, target.Email, _cc.Text.Trim(), _subject.Text.Trim(), html, _sending.Token);
+                if (ok)
+                {
+                    sent++;
+                    WriteLog("Aceptado por SMTP: " + target.Email);
+                }
+                else
+                {
+                    failed++;
+                    WriteLog("Error con " + target.Email + ": " + _emailService.UltimoError);
+                }
+                _progress.Value++;
+                SetStatus($"Procesados {_progress.Value} de {targets.Count} · Correctos: {sent} · Errores: {failed}");
+                if (!individual && _progress.Value < targets.Count)
+                    await Task.Delay(750, _sending.Token);
+            }
+            WriteLog($"Fin de envío. Correctos: {sent}; errores: {failed}.");
+            MessageBox.Show(this, $"Proceso terminado.\r\n\r\nAceptados por SMTP: {sent}\r\nErrores: {failed}", "Resumen del envío", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (OperationCanceledException)
+        {
+            WriteLog($"Envío cancelado. Aceptados: {sent}; errores: {failed}.");
+            MessageBox.Show(this, $"Envío cancelado.\r\nAceptados por SMTP: {sent}\r\nErrores: {failed}", "Envío cancelado", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            WriteLog("Error general: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Error de envío", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _sending?.Dispose();
+            _sending = null;
+            SetBusy(false);
+        }
+    }
 
-	private Label label2;
+    private bool ValidateSmtp()
+    {
+        if (string.IsNullOrWhiteSpace(_account.Text) || !IsValidEmail(_account.Text) ||
+            string.IsNullOrWhiteSpace(_password.Text) || string.IsNullOrWhiteSpace(_smtp.Text))
+        {
+            MessageBox.Show(this, "Completa una cuenta de correo válida, su contraseña y el servidor SMTP en Configuración.", "Configura tu cuenta", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return false;
+        }
+        if (!int.TryParse(_port.Text, out var port) || port is < 1 or > 65535)
+        {
+            MessageBox.Show(this, "Introduce un puerto SMTP válido.", "Puerto no válido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+        return true;
+    }
 
-	private TextBox txtConCopia;
+    private static bool IsValidEmail(string email)
+    {
+        try { _ = new MailAddress(email.Trim()); return true; }
+        catch { return false; }
+    }
 
-	public Form1()
-	{
-		InitializeComponent();
-		CargarConfiguracion();
-		InicializarUI();
-	}
+    private void LoadSettings()
+    {
+        var settings = AppSettingsStore.Cargar();
+        _account.Text = settings.Email;
+        _smtp.Text = settings.Smtp;
+        _port.Text = settings.Puerto;
+        _ssl.Checked = settings.Ssl;
+        _password.Text = AppSettingsStore.CargarPassword();
+    }
 
-	private void InicializarUI()
-	{
-		progressBar.Minimum = 0;
-		progressBar.Value = 0;
-		txtLogs.Text = "";
-	}
+    private void SaveSettings()
+    {
+        AppSettingsStore.Guardar(new EmailSenderSettings(_account.Text.Trim(), _smtp.Text.Trim(), _port.Text.Trim(), _ssl.Checked));
+        AppSettingsStore.GuardarPassword(_password.Text);
+        SetStatus("Configuración guardada");
+    }
 
-	private void btnCargarExcel_Click(object sender, EventArgs e)
-	{
-		using OpenFileDialog ofd = new OpenFileDialog();
-		ofd.Filter = "Excel (*.xlsx)|*.xlsx";
-		if (ofd.ShowDialog() == DialogResult.OK)
-		{
-			rutaExcel = ofd.FileName;
-			txtExcel.Text = rutaExcel;
-			Log("Excel cargado: " + rutaExcel);
-		}
-	}
+    private void SetBusy(bool busy)
+    {
+        _send.Enabled = !busy;
+        _cancel.Enabled = busy;
+        _mode.Enabled = !busy;
+        UseWaitCursor = busy;
+    }
 
-	private void btnCargarPlantilla_Click(object sender, EventArgs e)
-	{
-		using OpenFileDialog ofd = new OpenFileDialog();
-		ofd.Filter = "HTML (*.html)|*.html";
-		if (ofd.ShowDialog() == DialogResult.OK)
-		{
-			plantillaHTML = File.ReadAllText(ofd.FileName);
-			txtHTML.Text = plantillaHTML;
-			Log("Plantilla cargada: " + ofd.FileName);
-		}
-	}
+    private void SetStatus(string message) => _status.Text = message;
 
-	private async void btnTestSMTP_Click(object sender, EventArgs e)
-	{
-		try
-		{
-			if (await emailService.EnviarCorreoAsync(txtSMTP.Text, int.Parse(txtPuerto.Text), chkSSL.Checked, txtEmail.Text, txtPassword.Text, txtEmail.Text, txtConCopia.Text, "Test SMTP", "La configuración SMTP es correcta."))
-			{
-				MessageBox.Show("SMTP correcto.");
-				Log("SMTP OK ✔");
-			}
-			else
-			{
-				MessageBox.Show("No se pudo enviar el correo de prueba.\n" + emailService.UltimoError);
-				Log("ERROR SMTP → " + emailService.UltimoError);
-			}
-		}
-		catch (Exception ex)
-		{
-			MessageBox.Show("Error SMTP: " + ex.Message);
-			Log("ERROR SMTP → " + ex.Message);
-		}
-	}
-
-	private async void btnEnviar_Click(object sender, EventArgs e)
-	{
-		if (!ValidarAntesDeEnviar())
-		{
-			return;
-		}
-		GuardarConfiguracion();
-		Log("Iniciando envío con sistema anti‑spam (lotes + pausas)...");
-		try
-		{
-			List<(string, string)> destinatarios = ExcelHelper.LeerDestinatarios(rutaExcel);
-			int total = destinatarios.Count;
-			if (total == 0)
-			{
-				MessageBox.Show("No se han encontrado destinatarios válidos en el Excel.");
-				return;
-			}
-			progressBar.Maximum = total;
-			progressBar.Value = 0;
-			int enviados = 0;
-			int fallidos = 0;
-			int tamañoLote = 25;
-			int pausaEntreCorreos = 2000;
-			int pausaEntreLotes = 30000;
-			int contador = 0;
-			foreach (var d in destinatarios)
-			{
-				contador++;
-				string htmlPersonalizado = TemplateHelper.Personalizar(plantillaHTML, d.Item2);
-				if (await emailService.EnviarCorreoAsync(txtSMTP.Text, int.Parse(txtPuerto.Text), chkSSL.Checked, txtEmail.Text, txtPassword.Text, d.Item1, txtConCopia.Text, txtAsunto.Text, htmlPersonalizado))
-				{
-					enviados++;
-					Log("✔ Enviado a " + d.Item1);
-				}
-				else
-				{
-					fallidos++;
-					Log("✖ Error con " + d.Item1 + ": " + emailService.UltimoError);
-				}
-				progressBar.Value++;
-				Application.DoEvents();
-				await Task.Delay(pausaEntreCorreos);
-				if (contador % tamañoLote == 0 && contador < total)
-				{
-					Log($"⏳ Pausa de {pausaEntreLotes / 1000} segundos para evitar filtros antispam...");
-					await Task.Delay(pausaEntreLotes);
-				}
-			}
-			Log($"FIN DEL PROCESO → Enviados: {enviados} | Fallidos: {fallidos}");
-			MessageBox.Show("Proceso finalizado.");
-		}
-		catch (Exception ex)
-		{
-			Log("ERROR GENERAL → " + ex.Message);
-			MessageBox.Show("Error: " + ex.Message);
-		}
-	}
-
-	private bool ValidarAntesDeEnviar()
-	{
-		if (string.IsNullOrWhiteSpace(rutaExcel))
-		{
-			MessageBox.Show("Selecciona un archivo Excel.");
-			return false;
-		}
-		if (string.IsNullOrWhiteSpace(plantillaHTML))
-		{
-			MessageBox.Show("Carga una plantilla HTML.");
-			return false;
-		}
-		if (string.IsNullOrWhiteSpace(txtEmail.Text) || string.IsNullOrWhiteSpace(txtPassword.Text) || string.IsNullOrWhiteSpace(txtSMTP.Text))
-		{
-			MessageBox.Show("Completa la configuración SMTP.");
-			return false;
-		}
-		if (!int.TryParse(txtPuerto.Text, out int puerto) || puerto is < 1 or > 65535)
-		{
-			MessageBox.Show("Introduce un puerto SMTP válido.");
-			return false;
-		}
-		if (string.IsNullOrWhiteSpace(txtAsunto.Text))
-		{
-			MessageBox.Show("Escribe el asunto del correo.");
-			return false;
-		}
-		return true;
-	}
-
-	private void Log(string mensaje)
-	{
-		string linea = $"[{DateTime.Now:HH:mm:ss}] {mensaje}";
-		txtLogs.AppendText(linea + "\r\n");
-		LogHelper.Escribir(linea);
-	}
-
-	private void CargarConfiguracion()
-	{
-		var configuracion = AppSettingsStore.Cargar();
-		txtEmail.Text = configuracion.Email;
-		txtSMTP.Text = configuracion.Smtp;
-		txtPuerto.Text = configuracion.Puerto;
-		chkSSL.Checked = configuracion.Ssl;
-		txtPassword.Text = AppSettingsStore.CargarPassword();
-	}
-
-	private void GuardarConfiguracion()
-	{
-		AppSettingsStore.Guardar(new EmailSenderSettings(
-			txtEmail.Text.Trim(),
-			txtSMTP.Text.Trim(),
-			txtPuerto.Text.Trim(),
-			chkSSL.Checked));
-		AppSettingsStore.GuardarPassword(txtPassword.Text);
-	}
-
-	protected override void Dispose(bool disposing)
-	{
-		if (disposing && components != null)
-		{
-			components.Dispose();
-		}
-		base.Dispose(disposing);
-	}
-
-	private void InitializeComponent()
-	{
-		System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(EnvioCorreoMasivo.Form1));
-		this.headerPanel = new System.Windows.Forms.Panel();
-		this.label1 = new System.Windows.Forms.Label();
-		this.pictureLogo = new System.Windows.Forms.PictureBox();
-		this.tabControl = new System.Windows.Forms.TabControl();
-		this.tabDatos = new System.Windows.Forms.TabPage();
-		this.lblExcel = new System.Windows.Forms.Label();
-		this.lblExcelHelp = new System.Windows.Forms.Label();
-		this.txtExcel = new System.Windows.Forms.TextBox();
-		this.btnCargarExcel = new System.Windows.Forms.Button();
-		this.tabMensaje = new System.Windows.Forms.TabPage();
-		this.lblAsunto = new System.Windows.Forms.Label();
-		this.txtAsunto = new System.Windows.Forms.TextBox();
-		this.txtHTML = new System.Windows.Forms.TextBox();
-		this.btnCargarPlantilla = new System.Windows.Forms.Button();
-		this.tabConfig = new System.Windows.Forms.TabPage();
-		this.lblConfigHelp = new System.Windows.Forms.Label();
-		this.txtEmail = new System.Windows.Forms.TextBox();
-		this.txtPassword = new System.Windows.Forms.TextBox();
-		this.txtSMTP = new System.Windows.Forms.TextBox();
-		this.txtPuerto = new System.Windows.Forms.TextBox();
-		this.chkSSL = new System.Windows.Forms.CheckBox();
-		this.btnTestSMTP = new System.Windows.Forms.Button();
-		this.tabLogs = new System.Windows.Forms.TabPage();
-		this.txtLogs = new System.Windows.Forms.TextBox();
-		this.btnEnviar = new System.Windows.Forms.Button();
-		this.progressBar = new System.Windows.Forms.ProgressBar();
-		this.txtConCopia = new System.Windows.Forms.TextBox();
-		this.label2 = new System.Windows.Forms.Label();
-		this.headerPanel.SuspendLayout();
-		((System.ComponentModel.ISupportInitialize)this.pictureLogo).BeginInit();
-		this.tabControl.SuspendLayout();
-		this.tabDatos.SuspendLayout();
-		this.tabMensaje.SuspendLayout();
-		this.tabConfig.SuspendLayout();
-		this.tabLogs.SuspendLayout();
-		base.SuspendLayout();
-		this.headerPanel.BackColor = System.Drawing.Color.White;
-		this.headerPanel.Controls.Add(this.label1);
-		this.headerPanel.Controls.Add(this.pictureLogo);
-		this.headerPanel.Dock = System.Windows.Forms.DockStyle.Top;
-		this.headerPanel.Location = new System.Drawing.Point(0, 0);
-		this.headerPanel.Name = "headerPanel";
-		this.headerPanel.Size = new System.Drawing.Size(900, 120);
-		this.headerPanel.TabIndex = 3;
-		this.label1.Font = new System.Drawing.Font("Segoe UI", 24f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
-		this.label1.Location = new System.Drawing.Point(34, 37);
-		this.label1.Name = "label1";
-		this.label1.Size = new System.Drawing.Size(396, 46);
-		this.label1.TabIndex = 1;
-		this.label1.Text = "Email Sender";
-		this.pictureLogo.Image = (System.Drawing.Image)resources.GetObject("pictureLogo.Image");
-		this.pictureLogo.Location = new System.Drawing.Point(674, 12);
-		this.pictureLogo.Name = "pictureLogo";
-		this.pictureLogo.Size = new System.Drawing.Size(214, 97);
-		this.pictureLogo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-		this.pictureLogo.TabIndex = 0;
-		this.pictureLogo.TabStop = false;
-		this.tabControl.Controls.Add(this.tabDatos);
-		this.tabControl.Controls.Add(this.tabMensaje);
-		this.tabControl.Controls.Add(this.tabConfig);
-		this.tabControl.Controls.Add(this.tabLogs);
-		this.tabControl.Dock = System.Windows.Forms.DockStyle.Fill;
-		this.tabControl.Location = new System.Drawing.Point(0, 120);
-		this.tabControl.Name = "tabControl";
-		this.tabControl.SelectedIndex = 0;
-		this.tabControl.Size = new System.Drawing.Size(900, 502);
-		this.tabControl.TabIndex = 0;
-		this.tabDatos.BackColor = System.Drawing.Color.White;
-		this.tabDatos.Controls.Add(this.label2);
-		this.tabDatos.Controls.Add(this.txtConCopia);
-		this.tabDatos.Controls.Add(this.lblExcel);
-		this.tabDatos.Controls.Add(this.lblExcelHelp);
-		this.tabDatos.Controls.Add(this.txtExcel);
-		this.tabDatos.Controls.Add(this.btnCargarExcel);
-		this.tabDatos.Location = new System.Drawing.Point(4, 29);
-		this.tabDatos.Name = "tabDatos";
-		this.tabDatos.Size = new System.Drawing.Size(892, 469);
-		this.tabDatos.TabIndex = 0;
-		this.tabDatos.Text = "Destinatarios";
-		this.lblExcel.Location = new System.Drawing.Point(30, 30);
-		this.lblExcel.Name = "lblExcel";
-		this.lblExcel.Size = new System.Drawing.Size(100, 23);
-		this.lblExcel.TabIndex = 0;
-		this.lblExcel.Text = "Archivo Excel";
-		this.lblExcelHelp.Location = new System.Drawing.Point(30, 55);
-		this.lblExcelHelp.Name = "lblExcelHelp";
-		this.lblExcelHelp.Size = new System.Drawing.Size(550, 23);
-		this.lblExcelHelp.TabIndex = 1;
-		this.lblExcelHelp.Text = "Selecciona un Excel con columnas: email | nombre";
-		this.txtExcel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-		this.txtExcel.Location = new System.Drawing.Point(30, 85);
-		this.txtExcel.Name = "txtExcel";
-		this.txtExcel.Size = new System.Drawing.Size(550, 27);
-		this.txtExcel.TabIndex = 2;
-		this.btnCargarExcel.BackColor = System.Drawing.Color.FromArgb(80, 80, 80);
-		this.btnCargarExcel.FlatAppearance.BorderSize = 0;
-		this.btnCargarExcel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-		this.btnCargarExcel.ForeColor = System.Drawing.Color.White;
-		this.btnCargarExcel.Location = new System.Drawing.Point(600, 78);
-		this.btnCargarExcel.Name = "btnCargarExcel";
-		this.btnCargarExcel.Size = new System.Drawing.Size(130, 43);
-		this.btnCargarExcel.TabIndex = 3;
-		this.btnCargarExcel.Text = "Seleccionar";
-		this.btnCargarExcel.UseVisualStyleBackColor = false;
-		this.btnCargarExcel.Click += new System.EventHandler(this.btnCargarExcel_Click);
-		this.tabMensaje.BackColor = System.Drawing.Color.White;
-		this.tabMensaje.Controls.Add(this.lblAsunto);
-		this.tabMensaje.Controls.Add(this.txtAsunto);
-		this.tabMensaje.Controls.Add(this.txtHTML);
-		this.tabMensaje.Controls.Add(this.btnCargarPlantilla);
-		this.tabMensaje.Location = new System.Drawing.Point(4, 29);
-		this.tabMensaje.Name = "tabMensaje";
-		this.tabMensaje.Size = new System.Drawing.Size(892, 469);
-		this.tabMensaje.TabIndex = 1;
-		this.tabMensaje.Text = "Mensaje";
-		this.lblAsunto.Location = new System.Drawing.Point(30, 30);
-		this.lblAsunto.Name = "lblAsunto";
-		this.lblAsunto.Size = new System.Drawing.Size(500, 23);
-		this.lblAsunto.TabIndex = 0;
-		this.lblAsunto.Text = "Asunto del correo";
-		this.txtAsunto.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-		this.txtAsunto.Location = new System.Drawing.Point(30, 65);
-		this.txtAsunto.Name = "txtAsunto";
-		this.txtAsunto.Size = new System.Drawing.Size(500, 27);
-		this.txtAsunto.TabIndex = 1;
-		this.txtHTML.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-		this.txtHTML.Enabled = false;
-		this.txtHTML.Location = new System.Drawing.Point(30, 110);
-		this.txtHTML.Multiline = true;
-		this.txtHTML.Name = "txtHTML";
-		this.txtHTML.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-		this.txtHTML.Size = new System.Drawing.Size(700, 300);
-		this.txtHTML.TabIndex = 2;
-		this.btnCargarPlantilla.BackColor = System.Drawing.Color.FromArgb(80, 80, 80);
-		this.btnCargarPlantilla.FlatAppearance.BorderSize = 0;
-		this.btnCargarPlantilla.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-		this.btnCargarPlantilla.ForeColor = System.Drawing.Color.White;
-		this.btnCargarPlantilla.Location = new System.Drawing.Point(750, 110);
-		this.btnCargarPlantilla.Name = "btnCargarPlantilla";
-		this.btnCargarPlantilla.Size = new System.Drawing.Size(120, 40);
-		this.btnCargarPlantilla.TabIndex = 3;
-		this.btnCargarPlantilla.Text = "Cargar plantilla";
-		this.btnCargarPlantilla.UseVisualStyleBackColor = false;
-		this.btnCargarPlantilla.Click += new System.EventHandler(this.btnCargarPlantilla_Click);
-		this.tabConfig.BackColor = System.Drawing.Color.White;
-		this.tabConfig.Controls.Add(this.lblConfigHelp);
-		this.tabConfig.Controls.Add(this.txtEmail);
-		this.tabConfig.Controls.Add(this.txtPassword);
-		this.tabConfig.Controls.Add(this.txtSMTP);
-		this.tabConfig.Controls.Add(this.txtPuerto);
-		this.tabConfig.Controls.Add(this.chkSSL);
-		this.tabConfig.Controls.Add(this.btnTestSMTP);
-		this.tabConfig.Location = new System.Drawing.Point(4, 29);
-		this.tabConfig.Name = "tabConfig";
-		this.tabConfig.Size = new System.Drawing.Size(892, 469);
-		this.tabConfig.TabIndex = 2;
-		this.tabConfig.Text = "Configuración";
-		this.lblConfigHelp.Location = new System.Drawing.Point(30, 30);
-		this.lblConfigHelp.Name = "lblConfigHelp";
-		this.lblConfigHelp.Size = new System.Drawing.Size(300, 23);
-		this.lblConfigHelp.TabIndex = 0;
-		this.lblConfigHelp.Text = "Configuración SMTP";
-		this.txtEmail.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-		this.txtEmail.Location = new System.Drawing.Point(30, 70);
-		this.txtEmail.Name = "txtEmail";
-		this.txtEmail.Size = new System.Drawing.Size(300, 27);
-		this.txtEmail.TabIndex = 1;
-		this.txtPassword.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-		this.txtPassword.Location = new System.Drawing.Point(30, 110);
-		this.txtPassword.Name = "txtPassword";
-		this.txtPassword.Size = new System.Drawing.Size(300, 27);
-		this.txtPassword.TabIndex = 2;
-		this.txtPassword.UseSystemPasswordChar = true;
-		this.txtSMTP.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-		this.txtSMTP.Location = new System.Drawing.Point(30, 150);
-		this.txtSMTP.Name = "txtSMTP";
-		this.txtSMTP.Size = new System.Drawing.Size(300, 27);
-		this.txtSMTP.TabIndex = 3;
-		this.txtPuerto.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-		this.txtPuerto.Location = new System.Drawing.Point(30, 190);
-		this.txtPuerto.Name = "txtPuerto";
-		this.txtPuerto.Size = new System.Drawing.Size(100, 27);
-		this.txtPuerto.TabIndex = 4;
-		this.chkSSL.Checked = true;
-		this.chkSSL.CheckState = System.Windows.Forms.CheckState.Checked;
-		this.chkSSL.Location = new System.Drawing.Point(30, 230);
-		this.chkSSL.Name = "chkSSL";
-		this.chkSSL.Size = new System.Drawing.Size(104, 24);
-		this.chkSSL.TabIndex = 5;
-		this.chkSSL.Text = "Usar SSL";
-		this.btnTestSMTP.BackColor = System.Drawing.Color.FromArgb(200, 200, 200);
-		this.btnTestSMTP.FlatAppearance.BorderSize = 0;
-		this.btnTestSMTP.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-		this.btnTestSMTP.Location = new System.Drawing.Point(350, 70);
-		this.btnTestSMTP.Name = "btnTestSMTP";
-		this.btnTestSMTP.Size = new System.Drawing.Size(160, 35);
-		this.btnTestSMTP.TabIndex = 6;
-		this.btnTestSMTP.Text = "Probar conexión";
-		this.btnTestSMTP.UseVisualStyleBackColor = false;
-		this.btnTestSMTP.Click += new System.EventHandler(this.btnTestSMTP_Click);
-		this.tabLogs.BackColor = System.Drawing.Color.WhiteSmoke;
-		this.tabLogs.Controls.Add(this.txtLogs);
-		this.tabLogs.Location = new System.Drawing.Point(4, 29);
-		this.tabLogs.Name = "tabLogs";
-		this.tabLogs.Size = new System.Drawing.Size(892, 469);
-		this.tabLogs.TabIndex = 3;
-		this.tabLogs.Text = "Logs";
-		this.txtLogs.BackColor = System.Drawing.Color.FromArgb(20, 20, 20);
-		this.txtLogs.BorderStyle = System.Windows.Forms.BorderStyle.None;
-		this.txtLogs.Dock = System.Windows.Forms.DockStyle.Fill;
-		this.txtLogs.Font = new System.Drawing.Font("Consolas", 10f);
-		this.txtLogs.ForeColor = System.Drawing.Color.FromArgb(0, 255, 0);
-		this.txtLogs.Location = new System.Drawing.Point(0, 0);
-		this.txtLogs.Multiline = true;
-		this.txtLogs.Name = "txtLogs";
-		this.txtLogs.ReadOnly = true;
-		this.txtLogs.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-		this.txtLogs.Size = new System.Drawing.Size(892, 469);
-		this.txtLogs.TabIndex = 0;
-		this.btnEnviar.BackColor = System.Drawing.Color.FromArgb(45, 45, 48);
-		this.btnEnviar.Dock = System.Windows.Forms.DockStyle.Bottom;
-		this.btnEnviar.FlatAppearance.BorderSize = 0;
-		this.btnEnviar.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-		this.btnEnviar.Font = new System.Drawing.Font("Segoe UI", 12f, System.Drawing.FontStyle.Bold);
-		this.btnEnviar.ForeColor = System.Drawing.Color.White;
-		this.btnEnviar.Location = new System.Drawing.Point(0, 640);
-		this.btnEnviar.Name = "btnEnviar";
-		this.btnEnviar.Size = new System.Drawing.Size(900, 60);
-		this.btnEnviar.TabIndex = 2;
-		this.btnEnviar.Text = "ENVIAR CORREOS";
-		this.btnEnviar.UseVisualStyleBackColor = false;
-		this.btnEnviar.Click += new System.EventHandler(this.btnEnviar_Click);
-		this.progressBar.BackColor = System.Drawing.Color.FromArgb(230, 230, 230);
-		this.progressBar.Dock = System.Windows.Forms.DockStyle.Bottom;
-		this.progressBar.ForeColor = System.Drawing.Color.FromArgb(0, 120, 215);
-		this.progressBar.Location = new System.Drawing.Point(0, 622);
-		this.progressBar.Name = "progressBar";
-		this.progressBar.Size = new System.Drawing.Size(900, 18);
-		this.progressBar.Style = System.Windows.Forms.ProgressBarStyle.Continuous;
-		this.progressBar.TabIndex = 1;
-		this.txtConCopia.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-		this.txtConCopia.Location = new System.Drawing.Point(73, 127);
-		this.txtConCopia.Name = "txtConCopia";
-		this.txtConCopia.Size = new System.Drawing.Size(507, 27);
-		this.txtConCopia.TabIndex = 4;
-		this.label2.Location = new System.Drawing.Point(30, 131);
-		this.label2.Name = "label2";
-		this.label2.Size = new System.Drawing.Size(37, 23);
-		this.label2.TabIndex = 5;
-		this.label2.Text = "C.C.";
-		base.ClientSize = new System.Drawing.Size(900, 700);
-		base.Controls.Add(this.tabControl);
-		base.Controls.Add(this.progressBar);
-		base.Controls.Add(this.btnEnviar);
-		base.Controls.Add(this.headerPanel);
-		base.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
-		base.Icon = (System.Drawing.Icon)resources.GetObject("$this.Icon");
-		base.MaximizeBox = false;
-		base.Name = "Form1";
-		this.Text = "APR Studio - Email Sender";
-		this.headerPanel.ResumeLayout(false);
-		((System.ComponentModel.ISupportInitialize)this.pictureLogo).EndInit();
-		this.tabControl.ResumeLayout(false);
-		this.tabDatos.ResumeLayout(false);
-		this.tabDatos.PerformLayout();
-		this.tabMensaje.ResumeLayout(false);
-		this.tabMensaje.PerformLayout();
-		this.tabConfig.ResumeLayout(false);
-		this.tabConfig.PerformLayout();
-		this.tabLogs.ResumeLayout(false);
-		this.tabLogs.PerformLayout();
-		base.ResumeLayout(false);
-	}
+    private void WriteLog(string message)
+    {
+        var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}";
+        _log.AppendText(line + Environment.NewLine);
+        LogHelper.Escribir(message);
+    }
 }
