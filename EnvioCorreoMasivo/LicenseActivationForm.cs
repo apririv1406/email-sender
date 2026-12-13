@@ -55,7 +55,7 @@ internal sealed class LicenseActivationForm : Form
         _activate.Click += async (_, _) => await ActivateAsync();
         _key.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _activate.PerformClick(); } };
 
-        _status.Text = "Se necesita conexión a Internet para activar.";
+        _status.Text = LicenseService.StartupMessage ?? "Se necesita conexión a Internet para activar.";
         _status.ForeColor = Color.FromArgb(105, 115, 128);
         _status.Location = new Point(30, 222);
         _status.Size = new Size(420, 42);
