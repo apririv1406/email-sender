@@ -1,5 +1,6 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using System.Net.Sockets;
 using MimeKit;
 
 namespace EnvioCorreoMasivo.Servicios;
@@ -7,6 +8,7 @@ namespace EnvioCorreoMasivo.Servicios;
 public class EmailService
 {
     public string? UltimoError { get; private set; }
+    public bool EsErrorTemporal { get; private set; }
 
     public async Task<bool> EnviarCorreoAsync(
         string smtp, int puerto, bool ssl, string email, string password,
@@ -14,6 +16,7 @@ public class EmailService
         CancellationToken cancellationToken = default)
     {
         UltimoError = null;
+        EsErrorTemporal = false;
         try
         {
             var message = new MimeMessage();
@@ -45,6 +48,13 @@ public class EmailService
         catch (Exception ex)
         {
             UltimoError = ex.Message;
+            EsErrorTemporal = ex is SmtpCommandException commandException
+                && (int)commandException.StatusCode >= 400
+                && (int)commandException.StatusCode < 500
+                || ex is IOException
+                || ex is SocketException
+                || ex is TimeoutException
+                || ex is ServiceNotConnectedException;
             return false;
         }
     }
