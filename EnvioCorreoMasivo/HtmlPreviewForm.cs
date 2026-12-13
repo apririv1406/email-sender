@@ -11,10 +11,12 @@ public sealed class HtmlPreviewForm : Form
     private readonly ComboBox _device = new();
     private readonly System.Windows.Forms.Timer _refreshTimer = new() { Interval = 450 };
     private bool _initialized;
+    private readonly string? _resourceDirectory;
 
-    public HtmlPreviewForm(Func<string> htmlProvider)
+    public HtmlPreviewForm(Func<string> htmlProvider, string? resourceDirectory = null)
     {
         _htmlProvider = htmlProvider;
+        _resourceDirectory = resourceDirectory;
         Text = "APR Studio | Vista previa del correo";
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(1120, 820);
@@ -63,6 +65,9 @@ public sealed class HtmlPreviewForm : Form
         {
             await _browser.EnsureCoreWebView2Async();
             _initialized = true;
+            _browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            if (!string.IsNullOrWhiteSpace(_resourceDirectory) && Directory.Exists(_resourceDirectory))
+                _browser.CoreWebView2.SetVirtualHostNameToFolderMapping("email-assets.local", _resourceDirectory, Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Allow);
             RenderHtml();
         }
         catch (Exception ex)
@@ -90,7 +95,24 @@ public sealed class HtmlPreviewForm : Form
         if (string.IsNullOrWhiteSpace(html))
             html = "<html><body style='font-family:Arial;padding:24px;color:#666'>No hay contenido HTML para previsualizar.</body></html>";
 
-        _browser.NavigateToString(html);
+        var viewport = "<meta name='viewport' content='width=device-width, initial-scale=1'>";
+        if (!html.Contains("<html", StringComparison.OrdinalIgnoreCase))
+            html = "<!doctype html><html><head><meta charset='utf-8'>" + viewport + "</head><body>" + html + "</body></html>";
+        else
+        {
+            var head = html.IndexOf("<head", StringComparison.OrdinalIgnoreCase);
+            if (head >= 0)
+            {
+                var end = html.IndexOf('>', head);
+                if (end >= 0 && !html.Contains("name='viewport'", StringComparison.OrdinalIgnoreCase) && !html.Contains("name=\"viewport\"", StringComparison.OrdinalIgnoreCase))
+                    html = html.Insert(end + 1, viewport);
+                if (end >= 0 && !string.IsNullOrWhiteSpace(_resourceDirectory) && Directory.Exists(_resourceDirectory) && !html.Contains("<base ", StringComparison.OrdinalIgnoreCase))
+                    html = html.Insert(end + 1, "<base href='https://email-assets.local/'>");
+            }
+        }
+        var previewWidth = _device.SelectedIndex == 1 ? "375px" : "680px";
+        var shell = "<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;min-height:100%;background:#eef1f4}body{padding:24px;box-sizing:border-box;display:flex;justify-content:center;align-items:flex-start}iframe{display:block;width:100%;max-width:" + previewWidth + ";height:calc(100vh - 48px);min-height:650px;border:0;background:#fff;box-shadow:0 3px 18px rgba(20,30,45,.12)}</style></head><body><iframe sandbox='allow-same-origin allow-scripts' srcdoc='" + System.Net.WebUtility.HtmlEncode(html).Replace("&#39;", "&apos;") + "'></iframe></body></html>";
+        _browser.NavigateToString(shell);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)

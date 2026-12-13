@@ -9,6 +9,12 @@ namespace EnvioCorreoMasivo;
 public sealed class Form1 : Form
 {
     private readonly EmailService _emailService = new();
+    private readonly Panel _contentHost = new();
+    private readonly Panel _homePanel = new();
+    private readonly Button _backButton = new();
+    private Panel _footer = new();
+    private readonly Dictionary<string, Panel> _pages = new();
+    private string? _templateDirectory;
     private readonly ComboBox _mode = new();
     private readonly TextBox _to = new();
     private readonly TextBox _cc = new();
@@ -39,7 +45,8 @@ public sealed class Form1 : Form
 
     public Form1()
     {
-        Text = "APR Studio | Email Sender";
+        Text = "APRStudio | Email Sender";
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(900, 620);
         Size = new Size(1040, 720);
@@ -53,48 +60,54 @@ public sealed class Form1 : Form
     private void BuildInterface()
     {
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(18) };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 86));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
         Controls.Add(root);
-
-        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(22, 14, 22, 14) };
-        var brand = new Label { Text = "APR STUDIO", Font = new Font("Segoe UI", 11F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(20, 12) };
-        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 22F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(18, 30) };
-        var tagline = new Label { Text = "Envía correos individuales y campañas desde un solo lugar", Font = new Font("Segoe UI", 9.5F), ForeColor = Muted, AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        header.Controls.AddRange([brand, title, tagline]);
-        header.Resize += (_, _) => tagline.Location = new Point(Math.Max(430, header.ClientSize.Width - tagline.Width - 22), 36);
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
+        var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(20, 8) };
+        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(18, 28) };
+        _backButton.Text = "←  Inicio";
+        _backButton.Size = new Size(105, 34);
+        _backButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _backButton.Location = new Point(header.ClientSize.Width - 125, 18);
+        StyleButton(_backButton, false);
+        _backButton.Click += (_, _) => ShowHome();
+        header.Controls.AddRange([brand, title, _backButton]);
+        header.Resize += (_, _) => _backButton.Location = new Point(header.ClientSize.Width - 125, 18);
         root.Controls.Add(header, 0, 0);
-
-        var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(18, 7) };
-        var compose = new TabPage("✎  Redactar") { BackColor = Color.White, Padding = new Padding(22) };
-        var settings = new TabPage("⚙  Configuración") { BackColor = Color.White, Padding = new Padding(22) };
-        var history = new TabPage("◷  Actividad") { BackColor = Color.White, Padding = new Padding(16) };
+        _contentHost.Dock = DockStyle.Fill;
+        _contentHost.BackColor = Color.White;
+        root.Controls.Add(_contentHost, 0, 1);
+        var compose = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(22) };
+        var settings = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(22) };
+        var history = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(16) };
         BuildCompose(compose);
         BuildSettings(settings);
         BuildHistory(history);
-        tabs.TabPages.AddRange([compose, settings, history]);
-        root.Controls.Add(tabs, 0, 1);
-
-        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 8, 0, 4) };
+        _pages["compose"] = compose;
+        _pages["settings"] = settings;
+        _pages["history"] = history;
+        BuildHome();
+        _contentHost.Controls.Add(_homePanel);
+        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 6, 0, 2) };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
-        footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+        footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
         footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         _status.Text = "Listo para empezar";
         _status.ForeColor = Muted;
         _status.Dock = DockStyle.Fill;
         _progress.Dock = DockStyle.Fill;
-        _progress.Minimum = 0;
-        _cancel.Text = "×  Cancelar";
-        _cancel.Height = 36;
+        _cancel.Text = "Cancelar";
+        _cancel.Height = 34;
         _cancel.Dock = DockStyle.Fill;
         StyleButton(_cancel, false);
         _cancel.Enabled = false;
         _cancel.Click += (_, _) => _sending?.Cancel();
-        _send.Text = "➤  Enviar";
-        _send.Height = 36;
+        _send.Text = "Enviar correo";
+        _send.Height = 34;
         _send.Dock = DockStyle.Fill;
         StyleButton(_send, true);
         _send.Click += async (_, _) => await SendAsync();
@@ -103,9 +116,68 @@ public sealed class Form1 : Form
         footer.Controls.Add(_cancel, 1, 1);
         footer.Controls.Add(_send, 2, 1);
         root.Controls.Add(footer, 0, 2);
+        _footer = footer;
+        ShowHome();
     }
 
-    private void BuildCompose(TabPage page)
+    private void BuildHome()
+    {
+        _homePanel.Dock = DockStyle.Fill;
+        _homePanel.BackColor = Canvas;
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Padding = new Padding(28), BackColor = Canvas };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        var welcome = new Panel { Dock = DockStyle.Fill, BackColor = Canvas };
+        var heading = new Label { Text = "¿Qué quieres hacer hoy?", Font = new Font("Segoe UI", 23F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(4, 5) };
+        var sub = new Label { Text = "Selecciona una tarea para continuar.", Font = new Font("Segoe UI", 10F), ForeColor = Muted, AutoSize = true, Location = new Point(7, 52) };
+        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(76, 76), Location = new Point(650, 5), DefaultBackgroundColor = Color.Transparent };
+        var logoPath = Path.Combine(AppContext.BaseDirectory, "Resources", "aprstudio-icon.svg");
+        if (File.Exists(logoPath)) logo.Source = new Uri(logoPath);
+        welcome.Controls.AddRange([heading, sub, logo]);
+        layout.Controls.Add(welcome, 0, 0);
+        layout.SetColumnSpan(welcome, 2);
+        AddHomeCard(layout, 0, 1, "Enviar correo", "Redacta y envía un correo individual o una campaña desde Excel.", "Abrir redacción", () => ShowPage("compose"));
+        AddHomeCard(layout, 1, 1, "Configuración SMTP", "Configura tu cuenta de correo y comprueba la conexión.", "Configurar cuenta", () => ShowPage("settings"));
+        AddHomeCard(layout, 0, 2, "Historial de actividad", "Consulta los resultados y los eventos de los últimos envíos.", "Ver actividad", () => { _log.Text = LogHelper.Leer(); ShowPage("history"); });
+        AddHomeCard(layout, 1, 2, "Plantillas HTML", "Carga y revisa tus diseños HTML antes de enviarlos.", "Abrir plantillas", () => ShowPage("compose"));
+        _homePanel.Controls.Add(layout);
+    }
+
+    private void AddHomeCard(TableLayoutPanel layout, int column, int row, string heading, string description, string action, Action click)
+    {
+        var card = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(8), Padding = new Padding(22) };
+        var title = new Label { Text = heading, Font = new Font("Segoe UI", 15F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(20, 18) };
+        var detail = new Label { Text = description, Font = new Font("Segoe UI", 9.5F), ForeColor = Muted, AutoSize = false, Location = new Point(22, 54), Size = new Size(330, 42) };
+        var button = new Button { Text = action, Size = new Size(160, 36), Location = new Point(18, 112) };
+        StyleButton(button, true);
+        button.Click += (_, _) => click();
+        card.Controls.AddRange([title, detail, button]);
+        layout.Controls.Add(card, column, row);
+    }
+
+    private void ShowHome()
+    {
+        _contentHost.Controls.Clear();
+        _contentHost.Controls.Add(_homePanel);
+        _backButton.Visible = false;
+        _footer.Visible = false;
+        Text = "APRStudio Email Sender";
+    }
+
+    private void ShowPage(string key)
+    {
+        _contentHost.Controls.Clear();
+        _contentHost.Controls.Add(_pages[key]);
+        _backButton.Visible = true;
+        _footer.Visible = key == "compose";
+        Text = "APRStudio Email Sender | " + (key == "compose" ? "Enviar correo" : key == "settings" ? "Configuración SMTP" : "Historial");
+        if (key == "compose") UpdateMode();
+    }
+
+    private void BuildCompose(Panel page)
     {
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 9, AutoScroll = true };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 155));
@@ -178,7 +250,7 @@ public sealed class Form1 : Form
         page.Controls.Add(layout);
     }
 
-    private void BuildSettings(TabPage page)
+    private void BuildSettings(Panel page)
     {
         var layout = new TableLayoutPanel { Dock = DockStyle.Top, Width = 760, Height = 330, ColumnCount = 2, RowCount = 7 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
@@ -215,7 +287,7 @@ public sealed class Form1 : Form
         page.Controls.Add(layout);
     }
 
-    private void BuildHistory(TabPage page)
+    private void BuildHistory(Panel page)
     {
         _log.Dock = DockStyle.Fill;
         _log.Multiline = true;
@@ -271,7 +343,7 @@ public sealed class Form1 : Form
             return;
         }
 
-        _htmlPreview = new HtmlPreviewForm(() => TemplateHelper.Personalizar(_body.Text, sampleName));
+        _htmlPreview = new HtmlPreviewForm(() => TemplateHelper.Personalizar(_body.Text, sampleName), _templateDirectory);
         _htmlPreview.FormClosed += (_, _) => _htmlPreview = null;
         _htmlPreview.Show(this);
     }
@@ -288,6 +360,7 @@ public sealed class Form1 : Form
         try
         {
             _body.Text = File.ReadAllText(dialog.FileName);
+            _templateDirectory = Path.GetDirectoryName(dialog.FileName);
             SetStatus("Plantilla HTML cargada: " + Path.GetFileName(dialog.FileName));
         }
         catch (Exception ex)

@@ -7,6 +7,7 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <Content Include="docs/aprstudio-icon" Link="Resources/aprstudio-icon.svg" CopyToOutputDirectory="PreserveNewest" />
     <AssemblyName>APRStudio.EmailSender</AssemblyName>
     <RootNamespace>EnvioCorreoMasivo</RootNamespace>
   </PropertyGroup>
