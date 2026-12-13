@@ -29,6 +29,7 @@ public sealed class Form1 : Form
     private readonly TextBox _port = new();
     private readonly TextBox _account = new();
     private readonly TextBox _password = new();
+    private readonly NumericUpDown _delaySeconds = new();
     private readonly CheckBox _ssl = new();
     private readonly TextBox _log = new();
     private readonly ProgressBar _progress = new();
@@ -388,6 +389,12 @@ public sealed class Form1 : Form
         _ssl.Dock = DockStyle.Fill;
         layout.Controls.Add(_ssl, 1, 4);
 
+        _delaySeconds.Minimum = 1;
+        _delaySeconds.Maximum = 60;
+        _delaySeconds.Value = 2;
+        _delaySeconds.Width = 100;
+        AddRow(layout, 5, "Pausa entre correos (seg.)", _delaySeconds);
+
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0), Margin = new Padding(0) };
         var save = new Button { Text = "Guardar configuración", Width = 235, Height = 42 };
         StyleButton(save, true);
@@ -398,7 +405,7 @@ public sealed class Form1 : Form
         actions.Controls.AddRange([save, test]);
         layout.Controls.Add(actions, 1, 6);
 
-        var note = new Label { Text = "La configuración se guarda en este usuario de Windows. La contraseña se protege con DPAPI y no se comparte con otras instalaciones.", ForeColor = Muted, Dock = DockStyle.Top, Height = 55 };
+        var note = new Label { Text = "La configuración se guarda en este usuario de Windows. La contraseña se protege con DPAPI. La pausa regula el ritmo, pero no garantiza evitar la carpeta de spam.", ForeColor = Muted, Dock = DockStyle.Top, Height = 55 };
         page.Controls.Add(note);
         page.Controls.Add(layout);
     }
@@ -605,11 +612,22 @@ public sealed class Form1 : Form
                 }
                 _progress.Value++;
                 SetStatus($"Procesados {_progress.Value} de {targets.Count} · Correctos: {sent} · Errores: {failed}");
+                if (!ok && _emailService.EsErrorTemporal && !individual)
+                {
+                    WriteLog("Campaña detenida automáticamente por un rechazo temporal o un problema de conexión del servidor SMTP.");
+                    break;
+                }
                 if (!individual && _progress.Value < targets.Count)
-                    await Task.Delay(750, _sending.Token);
+                    await Task.Delay(TimeSpan.FromSeconds((double)_delaySeconds.Value), _sending.Token);
             }
-            WriteLog($"Fin de envío. Correctos: {sent}; errores: {failed}.");
-            MessageBox.Show(this, $"Proceso terminado.\r\n\r\nAceptados por SMTP: {sent}\r\nErrores: {failed}", "Resumen del envío", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            var pending = targets.Count - _progress.Value;
+            if (pending > 0)
+                WriteLog($"Campaña detenida. Pendientes sin intentar: {pending}.");
+            WriteLog($"Fin de envío. Aceptados: {sent}; errores: {failed}; pendientes: {pending}.");
+            var summary = $"Proceso finalizado.\r\n\r\nAceptados por SMTP: {sent}\r\nErrores: {failed}\r\nPendientes sin intentar: {pending}";
+            if (pending > 0)
+                summary += "\r\n\r\nLa campaña se ha detenido para evitar seguir enviando tras un problema temporal del servidor.";
+            MessageBox.Show(this, summary, "Resumen del envío", MessageBoxButtons.OK, pending > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
         catch (OperationCanceledException)
         {
@@ -659,11 +677,15 @@ public sealed class Form1 : Form
         _port.Text = settings.Puerto;
         _ssl.Checked = settings.Ssl;
         _password.Text = AppSettingsStore.CargarPassword();
+        _delaySeconds.Value = Math.Clamp(settings.PausaEntreCorreosSegundos, 1, 60);
     }
 
     private void SaveSettings()
     {
-        AppSettingsStore.Guardar(new EmailSenderSettings(_account.Text.Trim(), _smtp.Text.Trim(), _port.Text.Trim(), _ssl.Checked));
+        AppSettingsStore.Guardar(new EmailSenderSettings(_account.Text.Trim(), _smtp.Text.Trim(), _port.Text.Trim(), _ssl.Checked)
+        {
+            PausaEntreCorreosSegundos = (int)_delaySeconds.Value
+        });
         AppSettingsStore.GuardarPassword(_password.Text);
         SetStatus("Configuración guardada");
     }
