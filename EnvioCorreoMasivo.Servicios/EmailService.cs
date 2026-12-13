@@ -1,30 +1,52 @@
-using System.Net;
-using System.Net.Mail;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
 
 namespace EnvioCorreoMasivo.Servicios;
 
 public class EmailService
 {
-	public bool EnviarCorreo(string smtp, int puerto, bool ssl, string email, string password, string destinatario, string copia, string asunto, string html)
-	{
-		try
-		{
-			MailMessage mail = new MailMessage();
-			mail.From = new MailAddress(email);
-			mail.To.Add(destinatario);
-			mail.CC.Add(copia);
-			mail.Subject = asunto;
-			mail.Body = html;
-			mail.IsBodyHtml = true;
-			SmtpClient smtpClient = new SmtpClient(smtp, puerto);
-			smtpClient.Credentials = new NetworkCredential(email, password);
-			smtpClient.EnableSsl = ssl;
-			smtpClient.Send(mail);
-			return true;
-		}
-		catch
-		{
-			return false;
-		}
-	}
+    public async Task<bool> EnviarCorreoAsync(
+        string smtp,
+        int puerto,
+        bool ssl,
+        string email,
+        string password,
+        string destinatario,
+        string copia,
+        string asunto,
+        string html,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(email, email));
+            message.To.Add(MailboxAddress.Parse(destinatario));
+
+            if (!string.IsNullOrWhiteSpace(copia))
+            {
+                message.Cc.Add(MailboxAddress.Parse(copia));
+            }
+
+            message.Subject = asunto;
+            message.Body = new BodyBuilder { HtmlBody = html }.ToMessageBody();
+
+            using var client = new SmtpClient();
+            var socketOptions = ssl
+                ? SecureSocketOptions.StartTls
+                : SecureSocketOptions.Auto;
+
+            await client.ConnectAsync(smtp, puerto, socketOptions, cancellationToken);
+            await client.AuthenticateAsync(email, password, cancellationToken);
+            await client.SendAsync(message, cancellationToken);
+            await client.DisconnectAsync(true, cancellationToken);
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 }
