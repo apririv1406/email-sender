@@ -65,13 +65,13 @@ public sealed class Form1 : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
         Controls.Add(root);
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
-        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(48, 48), Location = new Point(18, 11), DefaultBackgroundColor = Color.White, BackColor = Color.White };
+        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(58, 52), Location = new Point(14, 8), DefaultBackgroundColor = Color.White, BackColor = Color.White };
         logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         header.Controls.Add(logo);
         Load += async (_, _) => await LoadBrandLogoAsync(logo);
-        var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(78, 8) };
-        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(76, 28) };
-        _backButton.Text = "←  Inicio";
+        var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(86, 8) };
+        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(84, 28) };
+        _backButton.Text = "Inicio";
         _backButton.Size = new Size(105, 34);
         _backButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _backButton.Location = new Point(header.ClientSize.Width - 125, 18);
@@ -96,8 +96,8 @@ public sealed class Form1 : Form
         _contentHost.Controls.Add(_homePanel);
         var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 6, 0, 2) };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
-        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 135));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 175));
         footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
         footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         _status.Text = "Listo para empezar";
@@ -138,13 +138,15 @@ public sealed class Form1 : Form
             var svg = await File.ReadAllTextAsync(logoPath);
             svg = System.Text.RegularExpressions.Regex.Replace(svg, @"<\?xml.*?\?>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
             svg = System.Text.RegularExpressions.Regex.Replace(svg, @"<!DOCTYPE.*?>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+            var svgData = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg));
 
             await view.EnsureCoreWebView2Async();
             view.NavigateToString(
                 "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>" +
                 "<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fff}" +
-                "svg{display:block;width:100%;height:100%;object-fit:contain}</style></head><body>" +
-                svg + "</body></html>");
+                "body{display:flex;align-items:center;justify-content:center}" +
+                "img{display:block;width:100%;height:100%;object-fit:contain;padding:3px;box-sizing:border-box}</style></head>" +
+                "<body><img alt='APRStudio' src='data:image/svg+xml;base64," + svgData + "'></body></html>");
         }
         catch
         {
@@ -328,7 +330,7 @@ public sealed class Form1 : Form
         _excelPath.Dock = DockStyle.Fill;
         _excelPath.ReadOnly = true;
         _excelPath.PlaceholderText = "Selecciona un archivo .xlsx";
-        var browse = new Button { Text = "▤  Elegir Excel", Dock = DockStyle.Right, Width = 135 };
+        var browse = new Button { Text = "Elegir Excel", Dock = DockStyle.Right, Width = 155 };
         StyleButton(browse, false);
         browse.Click += (_, _) => SelectExcel();
         excelPanel.Controls.Add(_excelPath);
@@ -340,14 +342,14 @@ public sealed class Form1 : Form
         _subject.PlaceholderText = "Asunto del correo";
         AddRow(layout, 4, "Asunto", _subject);
 
-        _loadHtml.Text = "▧  Cargar plantilla HTML";
-        _loadHtml.Width = 205;
-        _loadHtml.Height = 34;
+        _loadHtml.Text = "Cargar plantilla HTML";
+        _loadHtml.Width = 225;
+        _loadHtml.Height = 42;
         StyleButton(_loadHtml, false);
         _loadHtml.Click += (_, _) => SelectHtmlTemplate();
-        _previewHtml.Text = "◉  Vista previa";
-        _previewHtml.Width = 130;
-        _previewHtml.Height = 34;
+        _previewHtml.Text = "Vista previa";
+        _previewHtml.Width = 150;
+        _previewHtml.Height = 42;
         StyleButton(_previewHtml, true);
         _previewHtml.Click += (_, _) => OpenHtmlPreview();
         var templateActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
@@ -396,10 +398,10 @@ public sealed class Form1 : Form
         layout.Controls.Add(_ssl, 1, 4);
 
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight };
-        var save = new Button { Text = "✓  Guardar configuración", Width = 210, Height = 38 };
+        var save = new Button { Text = "Guardar configuración", Width = 235, Height = 42 };
         StyleButton(save, true);
         save.Click += (_, _) => SaveSettings();
-        var test = new Button { Text = "➤  Enviar correo de prueba", Width = 220, Height = 38 };
+        var test = new Button { Text = "Enviar correo de prueba", Width = 260, Height = 42 };
         StyleButton(test, false);
         test.Click += async (_, _) => await TestSmtpAsync();
         actions.Controls.AddRange([save, test]);
@@ -433,17 +435,21 @@ public sealed class Form1 : Form
 
     private static void StyleButton(Button button, bool primary)
     {
+        button.AutoEllipsis = false;
+        button.AutoSize = false;
+        button.UseCompatibleTextRendering = true;
+        button.TextAlign = ContentAlignment.MiddleCenter;
+        button.Padding = new Padding(10, 4, 10, 4);
+        button.MinimumSize = new Size(0, 42);
+        button.Height = Math.Max(button.Height, 42);
         button.FlatStyle = FlatStyle.Flat;
         button.FlatAppearance.BorderSize = primary ? 0 : 1;
         button.FlatAppearance.BorderColor = Color.FromArgb(215, 219, 225);
         button.BackColor = primary ? Accent : Color.White;
         button.ForeColor = primary ? Color.White : Ink;
-        button.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        button.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         button.Cursor = Cursors.Hand;
-        button.Margin = new Padding(5);
-        button.AutoEllipsis = true;
-        button.TextAlign = ContentAlignment.MiddleCenter;
-        button.Padding = new Padding(8, 0, 8, 0);
+        button.Margin = new Padding(4);
     }
 
     private void UpdateMode()
