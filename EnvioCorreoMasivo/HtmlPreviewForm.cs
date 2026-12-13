@@ -63,7 +63,22 @@ public sealed class HtmlPreviewForm : Form
     {
         try
         {
-            await _browser.EnsureCoreWebView2Async();
+            // WebView2 no debe guardar su perfil junto al ejecutable: la instalación
+            // suele estar en Program Files, una ubicación sin permisos de escritura
+            // para usuarios estándar.
+            var userDataFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "APRStudio",
+                "EmailSender",
+                "WebView2");
+
+            Directory.CreateDirectory(userDataFolder);
+
+            var environment = await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(
+                browserExecutableFolder: null,
+                userDataFolder: userDataFolder);
+
+            await _browser.EnsureCoreWebView2Async(environment);
             _initialized = true;
             _browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
             if (!string.IsNullOrWhiteSpace(_resourceDirectory) && Directory.Exists(_resourceDirectory))
