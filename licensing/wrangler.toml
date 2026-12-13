@@ -5,7 +5,7 @@ compatibility_date = "2026-12-13"
 [[d1_databases]]
 binding = "DB"
 database_name = "email-sender-licenses"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "2451dd6f-c84c-481c-b562-b04f81dc6ee5"
 migrations_dir = "migrations"
 
 [assets]
