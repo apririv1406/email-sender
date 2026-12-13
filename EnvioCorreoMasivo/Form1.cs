@@ -65,7 +65,10 @@ public sealed class Form1 : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
         Controls.Add(root);
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
-        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(48, 48), Location = new Point(18, 11), DefaultBackgroundColor = Color.Transparent };\n        logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;\n        header.Controls.Add(logo);\n        Load += async (_, _) => await LoadBrandLogoAsync(logo);
+        var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(48, 48), Location = new Point(18, 11), DefaultBackgroundColor = Color.Transparent };
+        logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        header.Controls.Add(logo);
+        Load += async (_, _) => await LoadBrandLogoAsync(logo);
         var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(78, 8) };
         var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(76, 28) };
         _backButton.Text = "←  Inicio";
