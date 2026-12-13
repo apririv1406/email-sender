@@ -65,12 +65,12 @@ public sealed class Form1 : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
         Controls.Add(root);
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
-        var logo = new PictureBox { Size = new Size(58, 52), Location = new Point(14, 8), BackColor = Color.White, SizeMode = PictureBoxSizeMode.Zoom };
+        var logo = new PictureBox { Size = new Size(68, 60), Location = new Point(12, 6), BackColor = Color.White, SizeMode = PictureBoxSizeMode.Zoom };
         logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         header.Controls.Add(logo);
         Load += (_, _) => LoadBrandLogo(logo);
-        var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(86, 8) };
-        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(84, 28) };
+        var brand = new Label { Text = "APRSTUDIO  /  EMAIL SENDER", Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = Accent, AutoSize = true, Location = new Point(96, 8) };
+        var title = new Label { Text = "Email Sender", Font = new Font("Segoe UI", 19F, FontStyle.Bold), ForeColor = Ink, AutoSize = true, Location = new Point(94, 28) };
         _backButton.Text = "Inicio";
         _backButton.Size = new Size(105, 34);
         _backButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
