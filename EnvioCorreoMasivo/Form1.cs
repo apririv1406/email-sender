@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Configuration;
 using System.Drawing;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using EnvioCorreoMasivo.Servicios;
 using EnvioCorreoMasivo.Utils;
-using OfficeOpenXml;
 
 namespace EnvioCorreoMasivo;
 
@@ -81,7 +79,6 @@ public class Form1 : Form
 	public Form1()
 	{
 		InitializeComponent();
-		ExcelPackage.License.SetNonCommercialOrganization("EnvioCorreoMasivo");
 		CargarConfiguracion();
 		InicializarUI();
 	}
@@ -221,23 +218,22 @@ public class Form1 : Form
 
 	private void CargarConfiguracion()
 	{
-		txtEmail.Text = ConfigurationManager.AppSettings["Email"];
-		txtPassword.Text = ConfigurationManager.AppSettings["Password"];
-		txtSMTP.Text = ConfigurationManager.AppSettings["SMTP"];
-		txtPuerto.Text = ConfigurationManager.AppSettings["Puerto"];
-		chkSSL.Checked = bool.Parse(ConfigurationManager.AppSettings["SSL"]);
+		var configuracion = AppSettingsStore.Cargar();
+		txtEmail.Text = configuracion.Email;
+		txtSMTP.Text = configuracion.Smtp;
+		txtPuerto.Text = configuracion.Puerto;
+		chkSSL.Checked = configuracion.Ssl;
+		txtPassword.Text = AppSettingsStore.CargarPassword();
 	}
 
 	private void GuardarConfiguracion()
 	{
-		Configuration configuration = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-		configuration.AppSettings.Settings["Email"].Value = txtEmail.Text;
-		configuration.AppSettings.Settings["Password"].Value = txtPassword.Text;
-		configuration.AppSettings.Settings["SMTP"].Value = txtSMTP.Text;
-		configuration.AppSettings.Settings["Puerto"].Value = txtPuerto.Text;
-		configuration.AppSettings.Settings["SSL"].Value = chkSSL.Checked.ToString();
-		configuration.Save(ConfigurationSaveMode.Modified);
-		ConfigurationManager.RefreshSection("appSettings");
+		AppSettingsStore.Guardar(new EmailSenderSettings(
+			txtEmail.Text.Trim(),
+			txtSMTP.Text.Trim(),
+			txtPuerto.Text.Trim(),
+			chkSSL.Checked));
+		AppSettingsStore.GuardarPassword(txtPassword.Text);
 	}
 
 	protected override void Dispose(bool disposing)
