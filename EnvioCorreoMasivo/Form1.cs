@@ -62,7 +62,7 @@ public sealed class Form1 : Form
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(18) };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
         Controls.Add(root);
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
         var logo = new Microsoft.Web.WebView2.WinForms.WebView2 { Size = new Size(58, 52), Location = new Point(14, 8), DefaultBackgroundColor = Color.White, BackColor = Color.White };
@@ -94,11 +94,11 @@ public sealed class Form1 : Form
         _pages["history"] = history;
         BuildHome();
         _contentHost.Controls.Add(_homePanel);
-        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 6, 0, 2) };
+        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 4, 0, 0) };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 135));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 175));
-        footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+        footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
         footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         _status.Text = "Listo para empezar";
         _status.ForeColor = Muted;
@@ -169,7 +169,7 @@ public sealed class Form1 : Form
         };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 142));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
 
         var hero = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(26, 18, 26, 16) };
         var eyebrow = new Label
@@ -352,7 +352,7 @@ public sealed class Form1 : Form
         _previewHtml.Height = 42;
         StyleButton(_previewHtml, true);
         _previewHtml.Click += (_, _) => OpenHtmlPreview();
-        var templateActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
+        var templateActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0) };
         templateActions.Controls.Add(_loadHtml);
         templateActions.Controls.Add(_previewHtml);
         AddRow(layout, 5, "Plantilla", templateActions);
