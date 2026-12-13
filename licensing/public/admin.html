@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APRStudio | Gestión de licencias</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:30px;background:#f4f5f7;color:#232a34;font:15px "Segoe UI",Arial,sans-serif}main{max-width:1000px;margin:auto}h1{font-size:25px;margin:0 0 6px}h2{font-size:17px;margin:0 0 15px}p{color:#697380;margin:0 0 18px}.panel{background:#fff;border:1px solid #e1e4e8;border-radius:12px;padding:22px;margin:16px 0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}input,button{font:inherit;border-radius:7px;padding:11px 13px;border:1px solid #d5d9df}input{min-width:220px;flex:1}button{background:#18181b;color:#fff;border:0;cursor:pointer}button.secondary{background:#fff;color:#232a34;border:1px solid #d5d9df}button.danger{background:#9f2525}.muted{color:#697380;font-size:13px}.status{margin-top:12px;min-height:20px;color:#697380}.key{font-family:Consolas,monospace;font-weight:700;word-break:break-all;margin-top:12px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #eceef1;vertical-align:middle}th{color:#697380}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{font-size:12px;padding:7px 9px}@media(max-width:650px){body{padding:14px}.panel{padding:16px;overflow:auto}}
+</style></head>
+<body><main>
+<h1>APRStudio · Gestión de licencias</h1><p>Administración privada de licencias de Email Sender.</p>
+<section class="panel"><div class="row"><input id="token" type="password" placeholder="Token de administración" autocomplete="off"><button id="connect">Conectar</button></div><div class="status" id="status">Introduce tu token para consultar las licencias.</div></section>
+<section class="panel"><h2>Nueva licencia</h2><div class="row"><input id="customer" placeholder="Nombre de la empresa o cliente"><input id="days" type="number" min="1" max="3660" value="365" style="max-width:130px;flex:0 0 130px"><button id="create">Crear licencia</button></div><p class="muted" style="margin-top:10px">La clave completa se muestra una sola vez. Cópiala y guárdala antes de cerrar esta página.</p><div id="created" class="key"></div></section>
+<section class="panel"><div class="row" style="justify-content:space-between"><h2>Licencias emitidas</h2><button class="secondary" id="refresh">Actualizar</button></div><div style="overflow:auto"><table><thead><tr><th>Cliente</th><th>Estado</th><th>Caducidad</th><th>Ordenador</th><th>Acciones</th></tr></thead><tbody id="licenses"><tr><td colspan="5" class="muted">Conecta para cargar los datos.</td></tr></tbody></table></div></section>
+</main>
+<script>
+let token='';
+const statusEl=document.getElementById('status');
+const say=(message)=>statusEl.textContent=message;
+async function request(path,method='GET',body=null){const response=await fetch(path,{method,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const data=await response.json();if(!response.ok)throw new Error(data.error||'Error del servicio');return data}
+function date(value){return value?new Date(value).toLocaleDateString('es-ES'):'Sin activar'}
+async function load(){try{const data=await request('/admin/licenses');const tbody=document.getElementById('licenses');tbody.replaceChildren();if(!data.licenses.length){tbody.innerHTML='<tr><td colspan="5">Todavía no hay licencias.</td></tr>';return}
+for(const item of data.licenses){const tr=document.createElement('tr');[item.customer,item.status==='active'?'Activa':'Revocada',date(item.expiresAt),item.deviceBound?'1 ordenador':'Sin activar'].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.appendChild(td)});const td=document.createElement('td');const actions=document.createElement('div');actions.className='actions';
+function action(label,name,body,cls){const button=document.createElement('button');button.textContent=label;button.className=cls||'secondary';button.onclick=async()=>{try{await request('/admin/licenses/'+item.id+'/'+name,'POST',body||{});say('Licencia actualizada.');await load()}catch(error){say(error.message)}};actions.appendChild(button)}
+action('Renovar','renew',{durationDays:365});action('Liberar PC','release',{},'secondary');action('Revocar','revoke',{},'danger');td.appendChild(actions);tr.appendChild(td);tbody.appendChild(tr)}
+say('Licencias cargadas correctamente.')}catch(error){say(error.message)}}
+document.getElementById('connect').onclick=async()=>{token=document.getElementById('token').value.trim();if(!token){say('Introduce el token.');return}await load()};
+document.getElementById('refresh').onclick=load;
+document.getElementById('create').onclick=async()=>{try{const customer=document.getElementById('customer').value.trim();const durationDays=Number(document.getElementById('days').value)||365;const data=await request('/admin/licenses','POST',{customer,durationDays});document.getElementById('created').textContent='Clave: '+data.license.key+' · Cópiala ahora.';document.getElementById('customer').value='';say('Licencia creada.');await load()}catch(error){say(error.message)}};
+</script></body></html>
