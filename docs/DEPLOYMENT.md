@@ -37,6 +37,10 @@ Hay que distribuir la carpeta completa, no únicamente el ejecutable.
 
 La aplicación utiliza Microsoft Edge WebView2 para mostrar la previsualización HTML. Windows 11 normalmente ya incluye Evergreen WebView2 Runtime, pero en otros equipos puede faltar. El instalador lo detecta y lo instala cuando es necesario. El runtime se mantiene actualizado de forma independiente por Microsoft.
 
+## Servicio de licencias
+
+Antes de distribuir una versión comercial, despliega el servicio descrito en [licensing/README.md](../licensing/README.md). La aplicación requiere una licencia activa en su primer arranque; el Worker y la base de datos D1 deben estar configurados previamente. El panel de administración estará disponible en `/admin` del Worker.
+
 ## Comprobaciones antes de entregar a un cliente
 
 - Probar la instalación y desinstalación en un Windows limpio o máquina virtual.
