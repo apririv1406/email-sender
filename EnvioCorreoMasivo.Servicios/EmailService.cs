@@ -6,11 +6,14 @@ namespace EnvioCorreoMasivo.Servicios;
 
 public class EmailService
 {
+    public string? UltimoError { get; private set; }
+
     public async Task<bool> EnviarCorreoAsync(
         string smtp, int puerto, bool ssl, string email, string password,
         string destinatario, string copia, string asunto, string html,
         CancellationToken cancellationToken = default)
     {
+        UltimoError = null;
         try
         {
             var message = new MimeMessage();
@@ -35,8 +38,9 @@ public class EmailService
             await client.DisconnectAsync(true, cancellationToken);
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            UltimoError = ex.Message;
             return false;
         }
     }
