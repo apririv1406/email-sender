@@ -39,10 +39,10 @@ public sealed class Form1 : Form
     private CancellationTokenSource? _sending;
     private List<(string Email, string Nombre)> _recipients = new();
 
-    private static readonly Color Ink = Color.FromArgb(35, 42, 52);
-    private static readonly Color Muted = Color.FromArgb(105, 115, 128);
-    private static readonly Color Accent = Color.FromArgb(24, 24, 27);
-    private static readonly Color Canvas = Color.FromArgb(246, 247, 249);
+    private static readonly Color Ink = Color.FromArgb(41, 41, 41);
+    private static readonly Color Muted = Color.FromArgb(119, 115, 111);
+    private static readonly Color Accent = Color.FromArgb(38, 63, 85);
+    private static readonly Color Canvas = Color.FromArgb(245, 241, 235);
 
     public Form1()
     {
@@ -65,7 +65,7 @@ public sealed class Form1 : Form
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
         Controls.Add(root);
-        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(250, 248, 245), Padding = new Padding(18, 10, 18, 10) };
         var logo = new PictureBox { Size = new Size(68, 60), Location = new Point(12, 6), BackColor = Color.White, SizeMode = PictureBoxSizeMode.Zoom };
         logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         header.Controls.Add(logo);
@@ -82,11 +82,11 @@ public sealed class Form1 : Form
         header.Resize += (_, _) => _backButton.Location = new Point(header.ClientSize.Width - 125, 18);
         root.Controls.Add(header, 0, 0);
         _contentHost.Dock = DockStyle.Fill;
-        _contentHost.BackColor = Color.White;
+        _contentHost.BackColor = Color.FromArgb(250, 248, 245);
         root.Controls.Add(_contentHost, 0, 1);
-        var compose = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(22) };
+        var compose = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(250, 248, 245), Padding = new Padding(22) };
         var settings = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(22) };
-        var history = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(16) };
+        var history = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(250, 248, 245), Padding = new Padding(16) };
         BuildCompose(compose);
         BuildSettings(settings);
         BuildHistory(history);
@@ -163,7 +163,7 @@ public sealed class Form1 : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
 
-        var hero = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(26, 18, 26, 16) };
+        var hero = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(250, 248, 245), Padding = new Padding(26, 18, 26, 16) };
         var eyebrow = new Label
         {
             Text = "APRSTUDIO  /  HERRAMIENTA DE CORREO",
@@ -236,7 +236,7 @@ public sealed class Form1 : Form
         {
             Dock = DockStyle.Top,
             Height = 4,
-            BackColor = primary ? Accent : Color.FromArgb(218, 222, 228)
+            BackColor = primary ? Accent : Color.FromArgb(213, 220, 226)
         };
         var title = new Label
         {
@@ -416,7 +416,7 @@ public sealed class Form1 : Form
         _log.Multiline = true;
         _log.ReadOnly = true;
         _log.ScrollBars = ScrollBars.Vertical;
-        _log.BackColor = Color.FromArgb(249, 250, 251);
+        _log.BackColor = Color.FromArgb(245, 243, 239);
         _log.Font = new Font("Consolas", 9.5F);
         _log.Text = LogHelper.Leer();
         page.Controls.Add(_log);
@@ -442,7 +442,7 @@ public sealed class Form1 : Form
         button.Height = Math.Max(button.Height, 42);
         button.FlatStyle = FlatStyle.Flat;
         button.FlatAppearance.BorderSize = primary ? 0 : 1;
-        button.FlatAppearance.BorderColor = Color.FromArgb(215, 219, 225);
+        button.FlatAppearance.BorderColor = Color.FromArgb(213, 220, 226);
         button.BackColor = primary ? Accent : Color.White;
         button.ForeColor = primary ? Color.White : Ink;
         button.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
