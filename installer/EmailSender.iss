@@ -33,8 +33,8 @@ Source: "..\artifacts\EmailSender-win-x64\*"; DestDir: "{app}"; Flags: ignorever
 Source: "..\artifacts\prerequisites\MicrosoftEdgeWebView2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
-Name: "{group}\APRStudio Email Sender"; Filename: "{app}\APRStudio.EmailSender.exe"
-Name: "{autodesktop}\APRStudio Email Sender"; Filename: "{app}\APRStudio.EmailSender.exe"; Tasks: desktopicon
+Name: "{group}\APRStudio Email Sender"; Filename: "{app}\APRStudio.EmailSender.exe"; IconFilename: "{app}\APRStudio.EmailSender.exe"
+Name: "{autodesktop}\APRStudio Email Sender"; Filename: "{app}\APRStudio.EmailSender.exe"; IconFilename: "{app}\APRStudio.EmailSender.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebView2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Comprobando e instalando Microsoft Edge WebView2 Runtime..."; Flags: waituntilterminated; Check: not IsWebView2Installed
