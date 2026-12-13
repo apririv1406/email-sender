@@ -5,7 +5,7 @@ namespace EnvioCorreoMasivo;
 internal static class AppTheme
 {
     public static readonly Color Canvas = ColorTranslator.FromHtml("#F5F1EB");
-    public static readonly Color Surface = ColorTranslator.FromHtml("#FAF8F5");
+    public static readonly Color Surface = Color.White;
     public static readonly Color White = Color.White;
     public static readonly Color Ink = ColorTranslator.FromHtml("#292929");
     public static readonly Color Muted = ColorTranslator.FromHtml("#8C8C8C");
