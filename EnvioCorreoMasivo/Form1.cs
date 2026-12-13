@@ -15,6 +15,7 @@ public sealed class Form1 : Form
     private readonly TextBox _subject = new();
     private readonly TextBox _body = new();
     private readonly Button _loadHtml = new();
+    private readonly Button _previewHtml = new();
     private readonly TextBox _excelPath = new();
     private readonly Label _recipientInfo = new();
     private readonly TextBox _smtp = new();
@@ -144,7 +145,15 @@ public sealed class Form1 : Form
         _loadHtml.Height = 34;
         StyleButton(_loadHtml, false);
         _loadHtml.Click += (_, _) => SelectHtmlTemplate();
-        AddRow(layout, 5, "Plantilla", _loadHtml);
+        _previewHtml.Text = "Vista previa";
+        _previewHtml.Width = 130;
+        _previewHtml.Height = 34;
+        StyleButton(_previewHtml, true);
+        _previewHtml.Click += (_, _) => OpenHtmlPreview();
+        var templateActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
+        templateActions.Controls.Add(_loadHtml);
+        templateActions.Controls.Add(_previewHtml);
+        AddRow(layout, 5, "Plantilla", templateActions);
 
         _body.Multiline = true;
         _body.ScrollBars = ScrollBars.Vertical;
@@ -243,6 +252,14 @@ public sealed class Form1 : Form
             : _recipients.Count == 0
                 ? "Importa un Excel (.xlsx). Columna A: email · Columna B: nombre. La primera fila contiene los encabezados."
                 : $"Archivo preparado: {_recipients.Count} destinatarios válidos y sin duplicados.";
+    }
+
+    private void OpenHtmlPreview()
+    {
+        var sampleName = _recipients.FirstOrDefault().Nombre;
+        if (string.IsNullOrWhiteSpace(sampleName)) sampleName = "María";
+        using var preview = new HtmlPreviewForm(() => TemplateHelper.Personalizar(_body.Text, sampleName));
+        preview.ShowDialog(this);
     }
 
     private void SelectHtmlTemplate()
