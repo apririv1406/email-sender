@@ -6,10 +6,15 @@ namespace EnvioCorreoMasivo;
 internal static class Program
 {
     [STAThread]
-    private static async Task Main()
+    private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        if (!await LicenseService.EnsureValidAsync()) return;
+        if (!LicenseService.EnsureValidAsync().GetAwaiter().GetResult())
+        {
+            using var activation = new LicenseActivationForm();
+            if (activation.ShowDialog() != DialogResult.OK) return;
+        }
+
         Application.Run(new Form1());
     }
 }
