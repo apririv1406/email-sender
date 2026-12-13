@@ -21,12 +21,16 @@ Aplicación de escritorio Windows para enviar correos individuales y campañas p
 - [x] Ignorar artefactos de compilación y configuración local.
 
 ### Siguientes etapas
+
+La interfaz inicial ya se ha simplificado a tres áreas: Redactar, Configuración y Actividad. El modo de envío se elige dentro de Redactar.
 - [ ] Separar interfaz, aplicación e infraestructura en proyectos.
-- [ ] Eliminar el almacenamiento de contraseñas en texto plano y migrar a DPAPI/Credential Manager.
-- [ ] Incorporar modo de envío individual y campaña masiva en una experiencia unificada.
-- [ ] Añadir previsualización, validación visible y detección de duplicados antes del envío.
+- [x] Guardar la contraseña SMTP protegida con DPAPI por usuario de Windows.
+- [x] Incorporar modo de envío individual y campaña Excel en una experiencia unificada.
+- [x] Validar destinatario individual y copia antes del envío; filtrar duplicados y correos no válidos del Excel.
+- [ ] Añadir previsualización visual del HTML y mostrar filas excluidas antes de confirmar.
 - [ ] Persistir campañas e historial en SQLite.
-- [ ] Añadir cancelación, límites configurables y errores SMTP detallados.
+- [x] Añadir cancelación de campañas y mostrar errores SMTP.
+- [ ] Definir límites de envío configurables según el proveedor SMTP.
 - [ ] Preparar instalador, licencia por cliente, firma y documentación.
 
 ## Formato inicial del Excel
@@ -39,4 +43,4 @@ Las filas sin correo, direcciones no válidas y duplicados se omiten en esta pri
 
 ## Seguridad
 
-No introducir credenciales reales en el repositorio. Antes de distribuir a clientes se debe completar la migración de credenciales a almacenamiento protegido de Windows. La aceptación SMTP de un mensaje no garantiza su entrega final en la bandeja de entrada.
+No introducir credenciales reales en el repositorio. Las credenciales SMTP se protegen mediante DPAPI en el perfil del usuario de Windows. La aceptación SMTP de un mensaje no garantiza su entrega final en la bandeja de entrada. La aceptación SMTP de un mensaje no garantiza su entrega final en la bandeja de entrada.
