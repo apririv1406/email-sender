@@ -27,7 +27,9 @@ Si Cloudflare asigna otro subdominio, actualiza `LicenseService.ApiBaseUrl` en l
 
 ## 2. Administrar licencias
 
-Todas las llamadas de administración requieren `Authorization: Bearer TU_ADMIN_TOKEN`.
+Tras desplegar el Worker, abre `https://email-sender-licenses.aprstudio.workers.dev/admin` para utilizar el panel web privado. Introduce el token de administración; permite crear claves, consultar licencias, renovar, liberar el ordenador asociado y revocar licencias. La clave completa solo se muestra al crearla.
+
+También puedes administrar las licencias desde PowerShell. Todas las llamadas de administración requieren `Authorization: Bearer TU_ADMIN_TOKEN`.
 
 Crear licencia anual:
 
