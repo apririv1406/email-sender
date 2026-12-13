@@ -6,6 +6,8 @@ namespace EnvioCorreoMasivo.Utils;
 
 public sealed record EmailSenderSettings(string Email, string Smtp, string Puerto, bool Ssl)
 {
+    public int PausaEntreCorreosSegundos { get; init; } = 2;
+
     public static EmailSenderSettings Default => new("", "smtp.gmail.com", "587", true);
 }
 
