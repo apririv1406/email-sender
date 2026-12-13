@@ -41,7 +41,9 @@ APR Studio proporciona el programa. Cada empresa conserva el control de sus plan
 - [x] Añadir cancelación de campañas y mostrar errores SMTP.
 
 ### Siguientes etapas
-- [ ] Previsualización visual de la plantilla HTML antes del envío.
+- [x] Previsualización visual de la plantilla HTML con WebView2.
+- [x] Actualización de la vista previa mientras se edita el HTML.
+- [x] Alternar entre tamaño de escritorio y móvil.
 - [ ] Permitir imágenes y recursos de la plantilla (URLs públicas o recursos incrustados) y comprobar que se visualizan correctamente.
 - [ ] Mostrar una vista previa de los contactos importados y las filas excluidas antes de confirmar.
 - [ ] Permitir asociar columnas adicionales del Excel a variables de la plantilla.
