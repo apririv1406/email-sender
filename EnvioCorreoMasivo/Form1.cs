@@ -517,8 +517,18 @@ public sealed class Form1 : Form
         }
     }
 
+    private async Task<bool> EnsureLicenseForSendingAsync()
+    {
+        if (await LicenseService.EnsureValidAsync()) return true;
+        MessageBox.Show(this, LicenseService.StartupMessage ?? "La licencia no está activa.",
+            "Licencia necesaria", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        using var activation = new LicenseActivationForm();
+        return activation.ShowDialog(this) == DialogResult.OK;
+    }
+
     private async Task TestSmtpAsync()
     {
+        if (!await EnsureLicenseForSendingAsync()) return;
         if (!ValidateSmtp()) return;
         SaveSettings();
         SetBusy(true);
@@ -543,6 +553,7 @@ public sealed class Form1 : Form
 
     private async Task SendAsync()
     {
+        if (!await EnsureLicenseForSendingAsync()) return;
         if (!ValidateSmtp()) return;
         var individual = _mode.SelectedIndex == 0;
         if (string.IsNullOrWhiteSpace(_subject.Text) || string.IsNullOrWhiteSpace(_body.Text))
