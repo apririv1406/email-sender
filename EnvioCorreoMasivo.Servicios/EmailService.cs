@@ -38,6 +38,10 @@ public class EmailService
             await client.DisconnectAsync(true, cancellationToken);
             return true;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             UltimoError = ex.Message;
